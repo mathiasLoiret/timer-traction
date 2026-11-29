@@ -174,6 +174,8 @@
   /* Étoiles (cumul total) et compteur de badges d'un exercice */
   .ex-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: .85rem; color: var(--muted); }
   .ex-progress b { color: var(--gold); font-weight: 600; white-space: nowrap; }
+  .ex-resource { width: fit-content; margin: 0 auto 10px; padding: 3px 14px; border-radius: 99px; border: 1px solid rgba(91, 140, 255, .5); background: rgba(91, 140, 255, .12); font-size: .85rem; }
+  .g-assault { color: var(--gold); font-weight: 600; }
   .stars { display: inline-flex; gap: 2px; font-size: 1.5rem; line-height: 1; }
   .stars span { position: relative; color: #394258; }
   .stars i { position: absolute; left: 0; top: 0; overflow: hidden; font-style: normal; color: var(--gold); }
@@ -784,6 +786,7 @@
     <section class="card session" id="warmIntro">
       <div class="kicker">Facultatif · avant ta séance</div>
       <p class="coach" id="warmIntroText"></p>
+      <p class="ex-resource" id="warmResource" hidden></p>
       <div class="actions"><button class="btn-go" id="warmStart">Commencer ▶</button></div>
       <ol class="warm-list" id="warmList"></ol>
     </section>
@@ -858,6 +861,7 @@
       <button class="btn-link" id="exSettingsBtn" style="min-width:96px">⚙ Réglages</button>
     </div>
 
+    <p class="ex-resource" id="exResource" hidden></p>
     <div class="ex-progress" id="exProgress"></div>
 
     <!-- La position à prendre (dessins : demos.js) -->
@@ -1557,6 +1561,7 @@
     greet: $('greet'), streak: $('streak'), streakNum: $('streakNum'), streakLabel: $('streakLabel'), streakMsg: $('streakMsg'),
     badgeCount: $('badgeCount'), history: $('history'),
     exDemo: $('exDemo'), demoMain: $('demoMain'), demoSteps: $('demoSteps'),
+    exResource: $('exResource'), warmResource: $('warmResource'),
     exProgress: $('exProgress'), exTitle: $('exTitle'), hint: $('hint'),
     settingsView: $('settingsView'), settingsRoot: $('settingsRoot'),
     sessionCard: $('sessionCard'), stage: $('stage'),
@@ -1963,6 +1968,7 @@
     stopTimer();
     stopFigure();
     warm = { phase: 'intro', i: 0, done: [], startedAt: null, saved: false };
+    renderResource(el.warmResource, WARMUP.id);
     const { MOVES, drawFigure } = W();
     el.warmIntroText.textContent =
       `${MOVES.length} mouvements en ${fmt(warmTotalSec())}, enchaînés automatiquement avec des bips. ` +
@@ -2415,8 +2421,15 @@
     }).join('');
   }
 
+  // Ressource du mode spatial (masquée mode éteint)
+  function renderResource(target, exId) {
+    target.textContent = G()?.resourceHint(exId) || '';
+    target.hidden = !target.textContent;
+  }
+
   function renderExHeader() {
     const a = active();
+    renderResource(el.exResource, a.id);
     el.exTitle.textContent = a.name;
     document.title = a.name + ' — ' + baseTitle;
     renderExProgress();

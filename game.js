@@ -467,13 +467,25 @@
       `<span class="g-mini">${KEYS.map(k => `<span>${RES[k].icon} ${Math.max(0, bal[k]).toLocaleString('fr-FR')}</span>`).join('')}</span>`;
   }
 
+  // Ressource rapportée, affichée sur la page d'un exercice et sur l'échauffement
+  function resourceHint(exId) {
+    if (!isOn()) return '';
+    const res = SOURCE[exId] || 'metal';
+    if (exId === 'echauffement') return `${RES[res].icon} ${PER_WARMUP} ${RES[res].name.toLowerCase()} par échauffement`;
+    const of = { metal: 'du métal', energy: "de l'énergie", science: 'de la science' }[res];
+    return `${RES[res].icon} Rapporte ${of} · ${PER_SET} par série`;
+  }
+
   // Gain d'une séance, dans son récap
   function renderRecap(el, sessionId) {
     if (!el) return;
     const g = isOn() && sessionId ? earnings().bySession.get(sessionId) : null;
     if (!g) { el.innerHTML = ''; return; }
+    const exercise = TT.history.find(h => h.id === sessionId)?.exId !== 'echauffement';
+    const ready = exercise ? assaults() : 0;
     el.innerHTML = `<div class="g-gain"><b>${g.amount ? `+${g.amount} ${RES[g.res].icon} ${RES[g.res].name}` : `${RES[g.res].icon} Plafond du jour atteint`}</b>` +
-      '<a href="#/base">Voir ma base →</a></div>';
+      (ready ? `<span class="g-assault">⚔ Assaut disponible (${ready} / ${MAX_ASSAULTS})</span>` : '') +
+      `<a href="#/base">${ready ? 'Combattre' : 'Voir ma base'} →</a></div>`;
   }
 
   // ---------- Activation ----------
@@ -523,6 +535,6 @@
   window.TTGame = {
     init, isOn, toggle, renderHome, render, renderRecap, snapshot, restore, hasProgress, summary, scoreLines,
     assaults, currentTarget: () => currentTarget(), blockReason, startFight, pendingFight, submitRound, abandonFight,
-    unlocked: () => unlocked(), canBuy, badgeStats, visible,
+    unlocked: () => unlocked(), canBuy, badgeStats, visible, resourceHint,
   };
 })();

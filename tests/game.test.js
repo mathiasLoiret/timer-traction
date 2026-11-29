@@ -330,3 +330,12 @@ test('l’état publié maximal tient sous la limite de la base', () => {
   const G = world({ game: max }).open();
   assert.ok(JSON.stringify(G.snapshot()).length < 4000, String(JSON.stringify(G.snapshot()).length));
 });
+
+test('ressource rapportée par chaque exercice, seulement mode activé', () => {
+  const G = rich().open();
+  assert.strictEqual(G.resourceHint('tractions'), '⛏ Rapporte du métal · 10 par série');
+  assert.strictEqual(G.resourceHint('lsit'), '⚡ Rapporte de l\'énergie · 10 par série');
+  assert.strictEqual(G.resourceHint('etir-hanches'), '🔬 Rapporte de la science · 10 par série');
+  assert.strictEqual(G.resourceHint('echauffement'), '🔬 30 science par échauffement');
+  assert.strictEqual(rich({ on: false }).open().resourceHint('tractions'), '');
+});

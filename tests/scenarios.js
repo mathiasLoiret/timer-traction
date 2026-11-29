@@ -109,6 +109,28 @@ module.exports = [
     },
   },
   {
+    name: 'ressource-exercice', hash: '#/ex/dips', seed: base({ assaults: { n: 0, at: 1 } }),
+    run: async ({ check, $, text, click, sleep }) => {
+      check(!$('#exResource').hidden && text('#exResource') === '⛏ Rapporte du métal · 10 par série', 'ressource sur la page exercice');
+      location.hash = '#/ex/lsit'; await sleep(100);
+      check(text('#exResource').includes('énergie'), 'mise à jour d’un exercice à l’autre');
+      click('#mainBtn'); await sleep(7000); click('#mainBtn'); await sleep(100);
+      click('#finishBtn'); await sleep(100);
+      check(text('#recapGame').includes('Assaut disponible'), 'assaut signalé dans le récap');
+      check(!!$('#recapGame a[href="#/base"]'), 'lien vers la base');
+      location.hash = '#/echauffement'; await sleep(100);
+      check(!$('#warmResource').hidden && text('#warmResource') === '🔬 30 science par échauffement', 'échauffement');
+    },
+  },
+  {
+    name: 'ressource-eteint', hash: '#/ex/dips', seed: base({ on: false }),
+    run: async ({ check, $, sleep }) => {
+      check($('#exResource').hidden, 'rien sur l’exercice');
+      location.hash = '#/echauffement'; await sleep(100);
+      check($('#warmResource').hidden, 'rien sur l’échauffement');
+    },
+  },
+  {
     name: 'capture-combat', shotOnly: true, height: 2300, hash: '#/base', seed: base(BIG),
     run: async ({ $, click }) => {
       click('button[data-g="fight"]');
