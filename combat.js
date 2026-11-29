@@ -11,7 +11,7 @@
 
   // ---------- Règles (tout l'équilibrage du combat est ici) ----------
   const RULES = {
-    hpPerDefense: 5.5,   // points de vie du boss = défense × ce nombre
+    hpPerDefense: 6,   // points de vie du boss = défense × ce nombre
     capPerRound: 0.18,   // part maximale de la vie du boss retirée en une manche
     maxRounds: 10,
     orders: 3,
@@ -55,7 +55,7 @@
     ondine: { name: 'Léviathan', pattern: ['bouclier', 'barrage', 'charge', 'nova', 'repos', 'salve'] },
     verdalia: { name: 'Ronce-Mère', pattern: ['barrage', 'salve', 'repos', 'charge', 'nova'] },
     braise: { name: 'Brasier', pattern: ['salve', 'charge', 'nova', 'bouclier', 'barrage', 'repos'] },
-    amethys: { name: 'Prisme', pattern: ['bouclier', 'repos', 'charge', 'nova', 'bouclier', 'salve'] },
+    amethys: { name: 'Prisme', pattern: ['bouclier', 'salve', 'charge', 'nova', 'bouclier', 'barrage'] },
     solaris: { name: 'Hélion', pattern: ['repos', 'barrage', 'charge', 'nova', 'salve', 'bouclier'] },
     cryon: { name: 'Colosse de givre', pattern: ['salve', 'bouclier', 'barrage', 'charge', 'nova', 'repos'] },
     ecarlate: { name: 'Reine écarlate', pattern: ['barrage', 'charge', 'nova', 'salve', 'bouclier', 'repos'] },

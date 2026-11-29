@@ -16,16 +16,16 @@ const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`);
 
 test('createFight : points de vie, manche 1, première intention', () => {
   const f = fight([sq('chasseur')]);
-  assert.strictEqual(f.maxHp, 550);
-  assert.strictEqual(f.hp, 550);
+  assert.strictEqual(f.maxHp, 600);
+  assert.strictEqual(f.hp, 600);
   assert.strictEqual(f.round, 1);
   assert.strictEqual(f.intent.kind, 'repos');
   assert.strictEqual(f.status, 'on');
 });
 
 test('un tir fait puissance × effectif, plafonné par manche', () => {
-  near(play(fight([sq('chasseur', 100)]), o('chasseur', 'tir')).hp, 550 - 99);
-  near(play(fight([sq('chasseur', 50)]), o('chasseur', 'tir')).hp, 500);
+  near(play(fight([sq('chasseur', 200)]), o('chasseur', 'tir')).hp, 600 - 108);
+  near(play(fight([sq('chasseur', 50)]), o('chasseur', 'tir')).hp, 550);
 });
 
 test('salve : escadrille visée sans ordre abîmée, esquive indemne', () => {
@@ -58,18 +58,18 @@ test('nova sans défense : tout est détruit, défaite', () => {
 
 test('bouclier : tir très réduit, ce qui perce passe', () => {
   const f = intent(fight([sq('chasseur', 50), sq('bombardier', 20), sq('croiseur', 20)], { combos: ['essaim'] }), 'bouclier');
-  near(play(f, o('chasseur', 'tir')).hp, 550 - 10);
-  near(play(f, o('bombardier', 'bombarder')).hp, 550 - 32);
-  near(play(f, { combo: 'essaim' }).hp, 550 - Math.min(99, 70 * C.COMBOS.essaim.mult));
+  near(play(f, o('chasseur', 'tir')).hp, 600 - 10);
+  near(play(f, o('bombardier', 'bombarder')).hp, 600 - 32);
+  near(play(f, { combo: 'essaim' }).hp, 600 - Math.min(108, 70 * C.COMBOS.essaim.mult));
 });
 
 test('charger puis tirer : dégâts multipliés, charge consommée', () => {
   let f = fight([sq('croiseur', 20)]);
   f = play(f, o('croiseur', 'charger'));
   assert.strictEqual(f.squads[0].charged, true);
-  near(f.hp, 550);
+  near(f.hp, 600);
   const n = play(intent(f, 'bouclier'), o('croiseur', 'tir'));
-  near(n.hp, 550 - 20 * C.RULES.chargeMult);
+  near(n.hp, 600 - 20 * C.RULES.chargeMult);
   assert.strictEqual(n.squads[0].charged, false);
 });
 
