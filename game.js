@@ -312,8 +312,9 @@
     report = { target: t, won, rounds };
     save();
     TT.store.set(FIGHT_KEY, null);
-    if (won) TT.checkBadges();
+    if (won) announceBadges();
   }
+  const announceBadges = () => (TT.checkBadges() || []).forEach(b => TT.toast(`🏅 Badge débloqué : ${b.name}`));
   const badgeStats = () => Object.fromEntries(PLANETS.map(p => [`boss-${p.id}`, state.planets[p.id] ? 1 : 0]));
   const visible = () => !!state?.startedAt;
 
@@ -523,6 +524,7 @@
     save();
     TT.store.set(FIGHT_KEY, null);
     ensureAssaults();
+    announceBadges();
     return true;
   }
 

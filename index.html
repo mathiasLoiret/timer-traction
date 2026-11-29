@@ -1460,9 +1460,28 @@
     B('eht10', 'etir-hanches', '🌊', 'Fluidité', '10 min au total', 'total', 600),
     B('eht30', 'etir-hanches', '🦎', 'Sans raideur', '30 min au total', 'total', 1800),
     B('ehse10', 'etir-hanches', '🪷', 'Rituel hanches', '10 séances d\'étirement des hanches', 'sessions', 10),
+    // Boss de la base stellaire (statistiques fournies par game.js)
+    B('boss-caillou', 'base', '🪨', 'Casse-caillou', 'Vaincre le boss de Caillou-7', 'boss-caillou', 1),
+    B('boss-rouille', 'base', '🔩', 'Ferraille', 'Vaincre le boss de Rouille', 'boss-rouille', 1),
+    B('boss-ondine', 'base', '🐋', 'Chasse au léviathan', 'Vaincre le boss d\'Ondine', 'boss-ondine', 1),
+    B('boss-verdalia', 'base', '🌿', 'Débroussaillage', 'Vaincre le boss de Verdalia', 'boss-verdalia', 1),
+    B('boss-braise', 'base', '🧯', 'Extincteur', 'Vaincre le boss de Braise', 'boss-braise', 1),
+    B('boss-amethys', 'base', '🔮', 'Prisme brisé', 'Vaincre le boss d\'Améthys', 'boss-amethys', 1),
+    B('boss-solaris', 'base', '☀️', 'Éclipse', 'Vaincre le boss de Solaris', 'boss-solaris', 1),
+    B('boss-cryon', 'base', '🧊', 'Brise-glace', 'Vaincre le boss de Cryon', 'boss-cryon', 1),
+    B('boss-ecarlate', 'base', '♛', 'Couronne écarlate', 'Vaincre le boss d\'Écarlate', 'boss-ecarlate', 1),
+    B('boss-nexus', 'base', '🌌', 'Maître de la galaxie', 'Vaincre le boss de Nexus', 'boss-nexus', 1),
   ];
 
-  const statsCache = () => { const c = {}; return ex => (c[ex || '*'] ||= computeStats(ex || null)); };
+  const statsCache = () => {
+    const c = {};
+    return ex => (c[ex || '*'] ||= ex === 'base' ? G()?.badgeStats() || {} : computeStats(ex || null));
+  };
+  // Les badges des boss n'apparaissent qu'à qui a activé le mode spatial (ou en a déjà gagné un)
+  function visibleBadges() {
+    const base = !!G()?.visible() || BADGES.some(b => b.ex === 'base' && unlocked[b.id]);
+    return base ? BADGES : BADGES.filter(b => b.ex !== 'base');
+  }
   const badgeValue = (b, s) => s[b.stat] || 0;
   const badgeProgress = (b, s) => Math.min(1, badgeValue(b, s) / b.goal);
 
@@ -2345,7 +2364,8 @@
     }
 
     // Badges : compteur (lien vers la page) + badges généraux gagnés dans le bandeau streak
-    el.badgeCount.textContent = `${BADGES.filter(b => unlocked[b.id]).length} / ${BADGES.length}`;
+    const badges = visibleBadges();
+    el.badgeCount.textContent = `${badges.filter(b => unlocked[b.id]).length} / ${badges.length}`;
     el.globalBadges.innerHTML = BADGES.filter(b => !b.ex && unlocked[b.id]).map(badgeChip).join('');
 
     S()?.renderHomeStatus(el.socialStatus);
@@ -2389,10 +2409,11 @@
 
   function renderBadges() {
     const statsFor = statsCache();
-    const n = BADGES.filter(b => unlocked[b.id]).length;
-    const ratio = n / BADGES.length;
+    const badges = visibleBadges();
+    const n = badges.filter(b => unlocked[b.id]).length;
+    const ratio = n / badges.length;
     el.bgCount.textContent = n;
-    el.bgTotal.textContent = `/ ${BADGES.length} débloqués`;
+    el.bgTotal.textContent = `/ ${badges.length} débloqués`;
     el.bgBar.style.width = Math.round(ratio * 100) + '%';
     el.bgMsg.textContent =
       n === 0 ? 'Ta collection est vide pour l\'instant : une première séance et le premier badge tombe !'
@@ -2403,7 +2424,7 @@
       : 'Collection complète. Légendaire. 👑';
 
     // Prochains objectifs : les badges verrouillés les plus avancés
-    const next = BADGES.filter(b => !unlocked[b.id])
+    const next = badges.filter(b => !unlocked[b.id])
       .map(b => ({ b, p: badgeProgress(b, statsFor(b.ex)) }))
       .sort((x, y) => y.p - x.p)
       .slice(0, 4);
@@ -2412,6 +2433,7 @@
 
     // Une section par groupe : général, échauffement puis chaque exercice
     const groups = [{ id: null, name: 'Général' }, WARMUP, ...exercises];
+    if (badges.some(b => b.ex === 'base')) groups.push({ id: 'base', name: 'Base stellaire' });
     el.bgGroups.innerHTML = groups.map(g => {
       const list = BADGES.filter(b => (b.ex || null) === g.id);
       const won = list.filter(b => unlocked[b.id]).length;
@@ -2877,9 +2899,10 @@
   };
 
   // ---------- Init ----------
+  // Le jeu d'abord : les badges des boss se lisent dans son état
+  try { G()?.init(TT); } catch (e) { console.error('[game] init impossible', e); window.TTGame = null; }
   checkBadges(); // synchronise les badges avec un historique existant
   showStorageWarning();
-  try { G()?.init(TT); } catch (e) { console.error('[game] init impossible', e); window.TTGame = null; }
   try { S()?.init(TT); } catch (e) { console.error('[social] init impossible', e); }
   route();
 })();

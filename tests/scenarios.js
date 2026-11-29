@@ -38,6 +38,7 @@ module.exports = [
       check(text('#gTarget').includes('Marteau'), 'déblocage annoncé');
       check(!!stored('tt.game').planets.caillou, 'planète conquise');
       check(text('#gTarget').includes('Ferrailleur'), 'boss suivant');
+      check(!!stored('tt.badges')['boss-caillou'], 'badge du boss');
     },
   },
   {
@@ -128,6 +129,38 @@ module.exports = [
       check($('#exResource').hidden, 'rien sur l’exercice');
       location.hash = '#/echauffement'; await sleep(100);
       check($('#warmResource').hidden, 'rien sur l’échauffement');
+    },
+  },
+  {
+    name: 'badges-jamais-active', hash: '#/',
+    run: async ({ check, text, sleep }) => {
+      check(text('#badgeCount').endsWith('/ 124'), 'accueil');
+      location.hash = '#/badges'; await sleep(100);
+      check(text('#bgTotal') === '/ 124 débloqués', 'total inchangé : ' + text('#bgTotal'));
+      check(!text('#bgGroups').includes('Base stellaire'), 'pas de section');
+      check(!text('#bgNext').includes('boss'), 'pas dans les prochains objectifs');
+    },
+  },
+  {
+    name: 'badges-ancienne-base', hash: '#/badges', seed: base({ planets: { caillou: 1, rouille: 1 }, assaults: null }),
+    run: async ({ check, text, stored }) => {
+      const b = stored('tt.badges');
+      check(!!b['boss-caillou'] && !!b['boss-rouille'] && !b['boss-ondine'], 'badges des planètes déjà conquises');
+      check(text('#bgTotal') === '/ 134 débloqués', 'total : ' + text('#bgTotal'));
+      check(text('#bgGroups').includes('Base stellaire'), 'section');
+    },
+  },
+  {
+    name: 'badges-mode-eteint', hash: '#/badges', seed: base({ on: false }),
+    run: async ({ check, text }) => {
+      check(text('#bgGroups').includes('Base stellaire'), 'section visible après activation');
+    },
+  },
+  {
+    name: 'badges-sans-jeu', hash: '#/badges', seed: base(), without: ['game.js'],
+    run: async ({ check, text }) => {
+      check(text('#bgTotal') === '/ 124 débloqués', 'total : ' + text('#bgTotal'));
+      check(!text('#bgGroups').includes('Base stellaire'), 'pas de section');
     },
   },
   {
