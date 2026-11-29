@@ -375,8 +375,9 @@
     const s = G().summary(state);
     return { state, base_level: s.baseLevel, fleet_power: s.power, planets: s.planets };
   }
+  const scoresKey = state => { const s = G().summary(state); return JSON.stringify([s.tier, s.tierScore, s.scores]); };
   const empireUpToDate = (a, b) => a.base_level === b.base_level && a.fleet_power === b.fleet_power &&
-    a.planets === b.planets && a.state?.spent?.energy === b.state?.spent?.energy;
+    a.planets === b.planets && a.state?.spent?.energy === b.state?.spent?.energy && scoresKey(a.state) === scoresKey(b.state);
 
   // Bloc affiché en bas de la page base (game.js)
   function empireHtml() {
@@ -404,6 +405,7 @@
       const { error } = await sb.from('empires').upsert(full, { onConflict: 'user_id' });
       if (error) throw error;
       st.myEmpire = full;
+      await sendBadges(); // les badges des boss accompagnent l'empire
       TT.toast('🚀 Empire publié');
     }, 'Publication impossible');
   }
@@ -434,19 +436,22 @@
     }
   }
 
+  // Palier d'un empire : donnée écrite par quelqu'un d'autre, jamais affichée telle quelle
+  const tierOf = e => (Number.isInteger(e.tier) && e.tier > 0 ? e.tier : 0);
+
   function empiresHtml(data, me) {
     if (!data.empires) return '';
     const names = new Map((data.leaderboard || []).map(r => [r.user_id, r]));
     const list = data.empires.filter(e => names.has(e.user_id))
-      .sort((a, b) => b.planets - a.planets || b.fleet_power - a.fleet_power);
+      .sort((a, b) => b.planets - a.planets || tierOf(b) - tierOf(a) || b.fleet_power - a.fleet_power);
     const head = '<div class="section-head"><h2>🚀 Empires</h2><small>base stellaire</small></div>';
     if (!list.length) return `<section class="card">${head}<p class="empty">Aucun empire publié. Active le 🚀 Mode spatial sur l'accueil, puis publie ta base.</p></section>`;
     const rows = list.map((e, i) => {
       const r = { ...names.get(e.user_id) };
       return `<tr class="${e.user_id === me ? 'me' : ''}" data-tt-user="${esc(e.user_id)}"><td class="rank">${i + 1}</td><td class="av">${esc(r.avatar || '🙂')}</td>` +
-        `<td>${esc(r.pseudo)}</td><td class="num"><b>${Number(e.planets)}</b></td><td class="num">${Number(e.fleet_power)}</td><td class="num">${Number(e.base_level)}</td></tr>`;
+        `<td>${esc(r.pseudo)}</td><td class="num"><b>${Number(e.planets)}</b></td><td class="num">${tierOf(e) || '–'}</td><td class="num">${Number(e.fleet_power)}</td><td class="num">${Number(e.base_level)}</td></tr>`;
     }).join('');
-    return `<section class="card">${head}<table class="lb"><thead><tr><th></th><th></th><th>Pseudo</th><th class="num">Planètes</th><th class="num">Puissance</th><th class="num">Base</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+    return `<section class="card">${head}<table class="lb empires"><thead><tr><th></th><th></th><th>Pseudo</th><th class="num">Planètes</th><th class="num">Palier</th><th class="num">Puissance</th><th class="num">Base</th></tr></thead><tbody>${rows}</tbody></table></section>`;
   }
 
   // Boutons d'un entraînement (cartes de l'historique, récap)
@@ -576,7 +581,7 @@
         sb.from('leaderboard_week').select('*'),
         sb.from('activity_feed').select('*'),
         optional(sb.from('leaderboard_total').select('*')),
-        optional(sb.from('empires').select('user_id, base_level, fleet_power, planets').eq('hidden', false)),
+        optional(sb.from('empires').select('user_id, base_level, fleet_power, planets, tier:state->tier, tierScore:state->tierScore, scores:state->scores').eq('hidden', false)),
       ]);
       if (lb.error) throw lb.error;
       if (feed.error) throw feed.error;
@@ -838,13 +843,15 @@
       const emp = (st.social?.empires || []).find(e => e.user_id === userId);
       const empire = emp ? `<p class="empty" style="margin-top:14px">🚀 Empire : ${TT.plural(Number(emp.planets), 'planète')} conquise${emp.planets > 1 ? 's' : ''} · ` +
         `puissance ${Number(emp.fleet_power)} · base niveau ${Number(emp.base_level)}</p>` : '';
+      const scores = (emp && G()?.scoreLines(emp)) || [];
+      const best = scores.length ? `<p class="empty">⚔ Meilleurs scores : ${scores.map(x => `${esc(x.name)} · ${TT.plural(x.rounds, 'manche')}`).join(', ')}</p>` : '';
       dlg.innerHTML = head +
         '<div class="mini">' +
           `<div><b>${w.data.length}</b><span>entraînements envoyés</span></div>` +
           `<div><b>${sets}</b><span>séries</span></div>` +
           `<div class="gold"><b>${streak}</b><span>${streak > 1 ? 'séances d\'affilée' : 'séance d\'affilée'}</span></div>` +
           `<div class="gold"><b>${b.data.length} / ${TT.BADGES.length}</b><span>badges</span></div>` +
-        '</div>' + empire +
+        '</div>' + empire + best +
         (badges ? `<div class="badges">${badges}</div>` : '<p class="empty" style="margin-top:14px">Pas encore de badge partagé.</p>');
     } catch (e) {
       fail('social', 'fiche ami', e);

@@ -15,6 +15,42 @@ const base = (over = {}) => `() => {
 const BIG = { ships: { chasseur: 4, corvette: 2, croiseur: 1, porteur: 1 }, planets: { caillou: 1, rouille: 1 },
   buildings: { mine: [], centrale: [], labo: [], chantier: [1, 1, 1] } };
 
+// Faux client Supabase (voir CLAUDE.md) : moi, deux ami·es, dont un empire aux données hostiles
+const fakeServer = `
+  window.TT_CONFIG = { supabaseUrl: 'https://faux.invalid', supabaseKey: 'x', supabaseJs: '' };
+  window.__writes = [];
+  const game = JSON.parse(localStorage.getItem('tt.game'));
+  const row = (user_id, pseudo) => ({ user_id, pseudo, avatar: '🙂', workouts: 1, sets: 3, points: 13 });
+  const players = [row('me', 'Moi'), row('ami', 'Alex'), row('pirate', 'Zed'), row('vieux', 'Noa')];
+  const db = {
+    profiles: [{ id: 'me', pseudo: 'Moi', avatar: '🙂' }],
+    workouts: [], user_badges: [], activity_feed: [], leaderboard_week: players, leaderboard_total: players,
+    empires: [
+      // Mon empire publié avant le score : tout est identique sauf les scores
+      { user_id: 'me', state: { ...game, scores: {} }, base_level: 0, fleet_power: 30, planets: 1, hidden: false },
+      { user_id: 'ami', base_level: 2, fleet_power: 90, planets: 10, hidden: false, tier: 3, tierScore: 8, scores: { caillou: 6, nexus: 9 } },
+      { user_id: 'pirate', base_level: 1, fleet_power: 10, planets: 2, hidden: false, tier: 'abc', tierScore: '<img src=x>', scores: { caillou: '<img src=x onerror=alert(1)>' } },
+      { user_id: 'vieux', base_level: 1, fleet_power: 10, planets: 1, hidden: false },
+    ],
+  };
+  window.supabase = { createClient: () => ({
+    auth: { onAuthStateChange: cb => cb('INITIAL_SESSION', { user: { id: 'me', email: 'a@b.invalid' } }), signOut: async () => ({}) },
+    from(table) {
+      let rows = db[table] || [], single = false;
+      const q = {
+        select: () => q, order: () => q, range: () => q, is: () => q, in: () => q,
+        eq: (col, v) => { rows = rows.filter(r => !(col in r) || r[col] === v); return q; },
+        maybeSingle: () => { single = true; return q; },
+        upsert: data => { window.__writes.push({ table, op: 'upsert', data }); return q; },
+        update: data => { window.__writes.push({ table, op: 'update', data }); return q; },
+        then: (ok, ko) => Promise.resolve({ data: single ? rows[0] || null : rows, error: null }).then(ok, ko),
+      };
+      return q;
+    },
+  }) };
+`;
+const social = { seed: base({ planets: { caillou: 1 }, scores: { caillou: 5 } }), before: fakeServer, without: ['config.js'] };
+
 module.exports = [
   {
     name: 'combat-victoire', hash: '#/base', seed: base(),
@@ -161,6 +197,38 @@ module.exports = [
     run: async ({ check, text }) => {
       check(text('#bgTotal') === '/ 124 débloqués', 'total : ' + text('#bgTotal'));
       check(!text('#bgGroups').includes('Base stellaire'), 'pas de section');
+    },
+  },
+  {
+    name: 'amis-scores', hash: '#/amis', ...social,
+    run: async ({ check, $, $$, text, click, sleep }) => {
+      await sleep(500);
+      check(text('#friendsRoot').includes('Palier'), 'colonne Palier');
+      const line = id => $$('#friendsRoot table.empires tr[data-tt-user="' + id + '"] td').map(t => t.textContent);
+      check(line('ami')[4] === '3', 'palier de l’ami : ' + line('ami'));
+      check(line('pirate')[4] === '–' && line('vieux')[4] === '–', 'valeurs absentes ou invalides');
+      check($$('#friendsRoot table.empires tr[data-tt-user]')[0].dataset.ttUser === 'ami', 'tri');
+      click('table.empires tr[data-tt-user="ami"]'); await sleep(300);
+      check(text('#friendDialog').includes('Caillou-7 · 6 manches') && text('#friendDialog').includes('Palier 3 · 8 manches'), 'scores dans la fiche');
+      $('#friendDialog').close();
+      click('table.empires tr[data-tt-user="pirate"]'); await sleep(300);
+      check(!text('#friendDialog').includes('manches'), 'scores hostiles ignorés');
+      check(!$('img'), 'aucune balise injectée');
+      $('#friendDialog').close();
+      click('table.empires tr[data-tt-user="vieux"]'); await sleep(300);
+      check(text('#friendDialog').includes('Empire'), 'empire sans scores affiché');
+    },
+  },
+  {
+    name: 'amis-publication', hash: '#/base', ...social,
+    run: async ({ check, text, click, sleep }) => {
+      await sleep(500);
+      check(text('[data-tt-act="empire-send"]').includes('Mettre à jour'), 'un nouveau score propose la mise à jour');
+      click('[data-tt-act="empire-send"]'); await sleep(300);
+      const w = window.__writes.find(x => x.table === 'empires' && x.op === 'upsert');
+      check(w && w.data.state.scores.caillou === 5 && !JSON.stringify(w.data).includes('intent'), 'empire publié avec ses scores');
+      check(window.__writes.some(x => x.table === 'user_badges' && x.data.some(b => b.badge_id === 'boss-caillou')), 'badges envoyés');
+      check(text('#baseRoot').includes('Empire publié'), 'état à jour');
     },
   },
   {
