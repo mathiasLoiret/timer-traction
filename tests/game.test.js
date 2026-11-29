@@ -339,3 +339,42 @@ test('ressource rapportée par chaque exercice, seulement mode activé', () => {
   assert.strictEqual(G.resourceHint('echauffement'), '🔬 30 science par échauffement');
   assert.strictEqual(rich({ on: false }).open().resourceHint('tractions'), '');
 });
+
+test('onglet en retard : interrupteur, export et reprise n’effacent pas une victoire', () => {
+  const w = rich();
+  const stale = w.open();
+  const G = w.open();
+  G.startFight();
+  playOut(G);
+  assert.ok(stale.snapshot().planets.caillou, 'export à jour');
+  stale.toggle();
+  assert.ok(w.saved().planets.caillou, 'planète conservée');
+  assert.strictEqual(w.saved().on, false);
+  assert.strictEqual(w.saved().assaults.n, 2);
+});
+
+test('onglet en retard : une reprise part de l’état à jour', () => {
+  const w = rich();
+  const stale = w.open();
+  const G = w.open();
+  G.startFight();
+  stale.restore(state({ planets: planets(2), assaults: undefined }), 'du fichier');
+  assert.strictEqual(w.saved().assaults.n, 2);
+});
+
+test('réimporter un export ne rend pas les assauts dépensés', () => {
+  const w = rich();
+  const G = w.open();
+  const backup = G.snapshot();
+  for (let i = 0; i < 3; i++) { w.clock.t += 60e3; G.startFight(); G.abandonFight(); }
+  assert.strictEqual(G.assaults(), 0);
+  assert.strictEqual(G.restore(backup, 'du fichier'), true);
+  assert.strictEqual(G.assaults(), 0);
+});
+
+test('un navigateur sans progression reprend la réserve de la base importée', () => {
+  const w = world({ game: state({ ships: {}, assaults: { n: 1, at: T0 } }) });
+  const G = w.open();
+  assert.strictEqual(G.restore(state({ planets: planets(1), assaults: { n: 3, at: T0 - H } }), 'du compte'), true);
+  assert.strictEqual(G.assaults(), 3);
+});

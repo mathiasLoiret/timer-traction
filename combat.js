@@ -225,7 +225,12 @@
     const i = raw.intent;
     if (!i || !['repos', 'bouclier', 'charge', 'salve', 'barrage', 'nova'].includes(i.kind)) return null;
     if (i.target !== null && !Object.hasOwn(TYPES, i.target)) return null;
-    return JSON.parse(JSON.stringify(raw));
+    // Résumé de la manche précédente : seulement affiché, donc oublié s'il est abîmé
+    const l = raw.last;
+    const okLast = !!l && num(l.dealt, 0, 1e13) && num(l.blocked, -1e-6, 1e13) && num(l.repaired, 0, 100) &&
+      !!l.losses && typeof l.losses === 'object' && !Array.isArray(l.losses) &&
+      Object.entries(l.losses).every(([t, v]) => Object.hasOwn(TYPES, t) && num(v, 0, 1));
+    return JSON.parse(JSON.stringify({ ...raw, last: okLast ? l : null }));
   }
 
   window.TTCombat = { RULES, TYPES, COMBOS, BOSSES, createFight, playRound, legalOrders, maxOrders, cleanFight };

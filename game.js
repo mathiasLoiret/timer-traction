@@ -433,6 +433,7 @@
       });
     }
     root = el;
+    sync();
     const bal = balance();
     const next = PLANETS.find(p => !state.planets[p.id]);
     const fight = window.TTCombatUI ? pendingFight() : null;
@@ -458,6 +459,7 @@
   // Bandeau d'accueil
   function renderHome(el) {
     if (!el) return;
+    sync();
     el.hidden = !isOn();
     if (!isOn()) return;
     const bal = balance();
@@ -492,6 +494,7 @@
   // ---------- Activation ----------
   const isOn = () => !!state && state.on;
   function toggle() {
+    sync();
     state.on = !state.on;
     const first = state.on && !state.startedAt;
     if (first) state.startedAt = Date.now();
@@ -504,12 +507,16 @@
   }
 
   // ---------- Export / import / serveur ----------
-  const snapshot = () => (state.startedAt ? JSON.parse(JSON.stringify(state)) : null);
+  const snapshot = () => {
+    sync();
+    return state.startedAt ? JSON.parse(JSON.stringify(state)) : null;
+  };
   const hasProgress = () => progressed(state);
   // Reprend un empire sauvegardé (fichier ou compte). Jamais sans accord si une progression existe.
   function restore(raw, source) {
     const next = clean(raw);
     if (!next.startedAt || !progressed(next)) return false;
+    sync();
     const mine = summary(state), other = summary(next);
     const same = JSON.stringify({ ...state, on: 0 }) === JSON.stringify({ ...next, on: 0 });
     if (same) return false;
@@ -518,8 +525,10 @@
       ? `Remplacer ta base stellaire actuelle (${line(mine)}) par celle ${source} (${line(other)}) ?\n\nAnnuler = garder la tienne.`
       : `Reprendre la base stellaire ${source} (${line(other)}) ?`;
     if (!confirm(msg)) return false;
-    // Un ancien fichier n'a pas d'assauts : la réserve actuelle est conservée
-    state = { ...next, assaults: next.assaults || state.assaults, on: progressed(state) ? state.on : true };
+    // Une base déjà jouée garde SA réserve : réimporter un export ne rend pas les assauts dépensés.
+    // Sinon (navigateur neuf), celle de la base reprise, si elle en a une.
+    const reserve = (progressed(state) && state.assaults) || next.assaults || state.assaults;
+    state = { ...next, assaults: reserve, on: progressed(state) ? state.on : true };
     report = null;
     save();
     TT.store.set(FIGHT_KEY, null);

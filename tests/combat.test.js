@@ -200,3 +200,13 @@ test('motifs des boss : 10 planètes, charge avant chaque nova, première nova �
   }
   assert.strictEqual(seen.size, ids.length);
 });
+
+test('cleanFight : un résumé de manche abîmé est oublié, le combat reste jouable', () => {
+  const f = plain(play(fight([sq('chasseur')]), o('chasseur', 'tir')));
+  assert.deepStrictEqual(plain(C.cleanFight(f).last), f.last);
+  const bad = [{ dealt: 1 }, 'x', 7, { ...f.last, dealt: 'x' }, { ...f.last, losses: null }, { ...f.last, losses: [] },
+    { ...f.last, losses: { xwing: 0.5 } }, { ...f.last, losses: { chasseur: 'x' } }, { ...f.last, repaired: -1 }];
+  for (const last of bad) assert.strictEqual(C.cleanFight({ ...f, last }).last, null, JSON.stringify(last));
+  const { last, ...without } = f;
+  assert.strictEqual(C.cleanFight(without).last, null);
+});
