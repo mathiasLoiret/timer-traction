@@ -51,14 +51,14 @@
     chantier: { name: 'Chantier spatial', boost: null, costs: [c(40), c(150, 0, 40), c(400, 0, 120), c(900, 0, 300), c(1800, 0, 600)] },
   };
   const SHIPS = {
-    chasseur: { name: 'Chasseur', yard: 1, power: 10, cost: c(40) },
-    corvette: { name: 'Corvette', yard: 2, power: 40, cost: c(120, 20) },
-    croiseur: { name: 'Croiseur', yard: 3, power: 150, cost: c(380, 60, 40) },
-    amiral:   { name: 'Vaisseau amiral', yard: 5, power: 600, cost: c(1300, 200, 150) },
+    chasseur: { name: 'Chasseur', squad: 'Chasseurs', yard: 1, power: 10, cost: c(40) },
+    corvette: { name: 'Corvette', squad: 'Corvettes', yard: 2, power: 40, cost: c(120, 20) },
+    croiseur: { name: 'Croiseur', squad: 'Croiseurs', yard: 3, power: 150, cost: c(380, 60, 40) },
+    amiral:   { name: 'Vaisseau amiral', squad: 'Vaisseaux amiraux', yard: 5, power: 600, cost: c(1300, 200, 150) },
     // Débloqués par un boss (voir `unlock` des planètes)
-    porteur:      { name: 'Porte-bouclier', yard: 2, power: 80, cost: c(220, 80, 20) },
-    bombardier:   { name: 'Bombardier', yard: 3, power: 100, cost: c(260, 60, 30) },
-    ravitailleur: { name: 'Ravitailleur', yard: 3, power: 60, cost: c(180, 40, 60) },
+    porteur:      { name: 'Porte-bouclier', squad: 'Porte-boucliers', yard: 2, power: 80, cost: c(220, 80, 20) },
+    bombardier:   { name: 'Bombardier', squad: 'Bombardiers', yard: 3, power: 100, cost: c(260, 60, 30) },
+    ravitailleur: { name: 'Ravitailleur', squad: 'Ravitailleurs', yard: 3, power: 60, cost: c(180, 40, 60) },
   };
   const P = (id, name, defense, fuel, bonus, unlock) => ({ id, name, defense, fuel, bonus, unlock });
   const PLANETS = [
@@ -346,9 +346,54 @@
   }).join('');
   const bonusText = b => KEYS.filter(k => b[k]).map(k => `+${Math.round(b[k] * 100)} % ${RES[k].icon}`).join(' ');
 
-  function targetHtml() {
-    return `<p class="empty">Cible : ${TT.escapeHtml(currentTarget().name)}</p>`;
+  const unlockText = u => (u.ship ? `vaisseau ${SHIPS[u.ship].name}` : `combinaison ${CB()?.COMBOS[u.combo].name || u.combo}`);
+  function reportHtml() {
+    if (!report) return '';
+    const { target: t, won, rounds } = report;
+    const name = TT.escapeHtml(t.name);
+    if (!won) return `<p class="g-report lost">💥 Repoussé·e par ${name}. Assaut et carburant perdus, ta flotte est intacte : change de tactique ou renforce-la !</p>`;
+    const p = PLANETS[t.planetIndex];
+    return `<p class="g-report won">🏆 Victoire en ${TT.plural(rounds, 'manche')} ! ` + (t.tier
+      ? `Palier ${t.tier} franchi.`
+      : `${name} est conquise : ${bonusText(p.bonus)} sur tes prochaines séances. ✨ Débloqué : ${unlockText(p.unlock)}.`) + '</p>';
   }
+  const canFight = () => (window.TTCombatUI ? blockReason() : 'engine');
+  function targetHtml(bal) {
+    const t = currentTarget(), p = PLANETS[t.planetIndex], why = canFight();
+    const boss = CB()?.BOSSES[t.bossId].name;
+    const reasons = {
+      engine: 'Combat indisponible : les fichiers du combat sont introuvables.',
+      assault: 'Aucun assaut : termine un entraînement avec au moins un exercice.',
+      ship: 'Construis au moins un vaisseau au hangar.',
+      fuel: `Carburant insuffisant : il manque ${missing(c(0, t.fuel), bal).join(' ')}.`,
+    };
+    return reportHtml() +
+      (PLANETS.every(x => state.planets[x.id]) ? '<p class="g-report won">👑 Toute la galaxie est à toi. Les boss reviennent, renforcés.</p>' : '') +
+      `<div class="g-target-row">${A().planet(t.planetIndex)}<div class="g-target-info"><h3>${TT.escapeHtml(t.name)}</h3>` +
+      (boss ? `<p>Boss : <b>${TT.escapeHtml(boss)}</b></p>` : '') +
+      `<p>Puissance conseillée <b>${t.defense}</b> · la tienne <b>${power(state)}</b></p>` +
+      `<p>${t.tier ? `Récompense : palier ${t.tier}` : `Récompense : ${bonusText(p.bonus)} · ${unlockText(p.unlock)}`}</p>` +
+      `<p>Assauts <b>${assaults()} / ${MAX_ASSAULTS}</b></p>` +
+      `<div class="g-buy"><button class="btn-skip" data-g="fight" ${why ? 'disabled' : ''}>⚔ Lancer le combat</button>` +
+      `<span>carburant ${costHtml(c(0, t.fuel), bal)}</span></div>` +
+      (why ? `<p class="g-why">${reasons[why] || ''}</p>` : '') + '</div></div>';
+  }
+  function mountFight(el, fight) {
+    const t = currentTarget();
+    window.TTCombatUI.mount(el, {
+      fight, title: `${CB().BOSSES[fight.bossId].name} · ${t.name}`,
+      names: Object.fromEntries(Object.entries(SHIPS).map(([id, d]) => [id, d.squad])),
+      art: A().ship, bossArt: A().planet(t.planetIndex), escapeHtml: TT.escapeHtml,
+      onRound(orders) {
+        const next = submitRound(orders, fight.round);
+        render(root);
+        if (next?.status === 'won') { TT.toast(`🪐 ${t.name} : victoire !`); TT.confetti(); }
+        if (next && next.status !== 'on') showConquest();
+      },
+      onAbandon() { abandonFight(); render(root); showConquest(); },
+    });
+  }
+  const showConquest = () => root.querySelector('#gTarget')?.closest('section').scrollIntoView({ block: 'nearest' });
 
   function buildingHtml([id, d], bal) {
     const l = level(state, id), max = l >= MAX_LEVEL;
@@ -366,9 +411,10 @@
   }
 
   function shipHtml([id, d], bal) {
-    const locked = level(state, 'chantier') < d.yard;
+    const boss = PLANETS.find(p => p.unlock.ship === id && !state.planets[p.id]);
+    const locked = !canBuy(id);
     return `<div class="g-item${locked ? ' locked' : ''}">${A().ship(id)}<b>${d.name} <em>× ${state.ships[id]}</em></b><small>puissance ${d.power}</small>` +
-      (locked ? `<span class="g-lock">🔒 Chantier niveau ${d.yard}</span>`
+      (locked ? `<span class="g-lock">🔒 ${boss ? `Boss de ${TT.escapeHtml(boss.name)}` : `Chantier niveau ${d.yard}`}</span>`
         : `<div class="g-costs">${costHtml(d.cost, bal)}</div><button data-g="ship" data-id="${id}" ${missing(d.cost, bal).length ? 'disabled' : ''}>Construire</button>`) +
       '</div>';
   }
@@ -382,18 +428,20 @@
         report = null;
         if (b.dataset.g === 'build') build(b.dataset.id);
         else if (b.dataset.g === 'ship') buy(b.dataset.id);
+        else if (b.dataset.g === 'fight') { if (startFight()) { render(root); showConquest(); } else render(root); }
       });
     }
     root = el;
     const bal = balance();
     const next = PLANETS.find(p => !state.planets[p.id]);
+    const fight = window.TTCombatUI ? pendingFight() : null;
     el.innerHTML =
       `<section class="card"><div class="g-resources">${resourcesHtml(bal, true)}</div>` +
       '<p class="empty g-help">10 par série validée (30 par échauffement). Ta flamme rapporte +5 % par séance d\'affilée, jusqu\'à +50 %.</p></section>' +
       `<section class="card g-scene-card">${A().base(Object.fromEntries(Object.keys(BUILDINGS).map(id => [id, level(state, id)])), state.ships)}` +
       `<p class="g-stats">Base niveau <b>${baseLevel(state)}</b> · puissance <b>${power(state)}</b> · planètes <b>${conquered(state)} / ${PLANETS.length}</b></p></section>` +
       `<section class="card"><div class="section-head"><h2>🪐 Conquête</h2><small>${TT.plural(state.battles.won, 'victoire')} · ${TT.plural(state.battles.lost, 'défaite')}</small></div>` +
-      `<div id="gTarget">${targetHtml(bal)}</div>` +
+      `<div id="gTarget">${fight ? '' : targetHtml(bal)}</div>` +
       `<ol class="g-galaxy">${PLANETS.map((p, i) => {
         const won = !!state.planets[p.id], cur = next === p;
         return `<li class="${won ? 'won' : cur ? 'cur' : 'unknown'}">${won || cur ? A().planet(i) : '<span class="g-q">?</span>'}<small>${won || cur ? TT.escapeHtml(p.name) : 'Inconnue'}</small></li>`;
@@ -403,6 +451,7 @@
       `<section class="card"><div class="section-head"><h2>🚀 Hangar</h2><small>puissance totale ${power(state)}</small></div>` +
       `<div class="g-grid">${Object.entries(SHIPS).map(e => shipHtml(e, bal)).join('')}</div></section>` +
       (window.TTSocial?.empireHtml?.() || '');
+    if (fight) mountFight(el.querySelector('#gTarget'), fight);
   }
 
   // Bandeau d'accueil
@@ -410,10 +459,11 @@
     if (!el) return;
     el.hidden = !isOn();
     if (!isOn()) return;
-    const bal = balance(), p = PLANETS.find(x => !state.planets[x.id]);
+    const bal = balance();
     el.innerHTML = '<span class="ic">🛰</span>' +
       `<span class="txt"><b>Ma base stellaire</b><small>Niveau ${baseLevel(state)} · puissance ${power(state)} · ` +
-      `${p ? `prochaine cible : ${TT.escapeHtml(p.name)} (défense ${p.defense})` : 'galaxie conquise 👑'}</small></span>` +
+      `${pendingFight() ? '⚔ Combat en cours' : `⚔ Assauts ${assaults()} / ${MAX_ASSAULTS}`} · ` +
+      `cible : ${TT.escapeHtml(currentTarget().name)}</small></span>` +
       `<span class="g-mini">${KEYS.map(k => `<span>${RES[k].icon} ${Math.max(0, bal[k]).toLocaleString('fr-FR')}</span>`).join('')}</span>`;
   }
 
