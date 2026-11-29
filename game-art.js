@@ -1,6 +1,6 @@
 // =====================================================================
 // Timer traction — dessins du mode « Base stellaire » (SVG en ligne, sans image)
-// window.TTGameArt : base(niveaux, flotte), ship(type), planet(index), battle(...)
+// window.TTGameArt : base(niveaux, flotte), ship(type), planet(index)
 // Couleurs : variables CSS de :root. Pas de dégradés (leurs id casseraient entre pages masquées).
 // =====================================================================
 (() => {
@@ -28,6 +28,18 @@
       '<path d="M-52 -14H20L40 0L20 14H-52Z" fill="#aab4c8"/>' +
       '<path d="M-48 -5H24M-48 5H24" stroke="var(--blue)" stroke-width="2.5" stroke-dasharray="5 6"/>' +
       '<circle cx="46" cy="0" r="5" fill="var(--gold)"/><rect x="-36" y="-42" width="6" height="10" fill="var(--gold)"/>' },
+    porteur: { w: 80, body: () => FLAME(-30, 6) +
+      '<path d="M18 -8L-16 -14L-30 -8L-30 8L-16 14L18 8Z" fill="#9aa5bd"/>' +
+      '<path d="M28 -26Q48 0 28 26" fill="none" stroke="var(--blue)" stroke-width="6" stroke-linecap="round"/>' +
+      '<circle cx="-4" cy="0" r="4" fill="var(--blue)"/>' },
+    bombardier: { w: 90, body: () => FLAME(-30, 7) +
+      '<path d="M34 0L10 -8L-10 -30L-26 -30L-18 -8L-30 -6L-30 6L-18 8L-26 30L-10 30L10 8Z" fill="#8a93a8"/>' +
+      '<circle cx="-8" cy="-18" r="5" fill="var(--rest)"/><circle cx="-8" cy="18" r="5" fill="var(--rest)"/>' +
+      '<circle cx="14" cy="0" r="3.5" fill="var(--danger)"/>' },
+    ravitailleur: { w: 84, body: () => FLAME(-36, 6) +
+      '<rect x="-36" y="-14" width="56" height="28" rx="12" fill="#b3bccf"/>' +
+      '<path d="M20 -8L38 0L20 8Z" fill="#8691ab"/>' +
+      '<path d="M-16 -9H-8V-4H-3V4H-8V9H-16V4H-21V-4H-16Z" fill="var(--go)"/>' },
   };
   const shipAt = (type, x, y, scale = 1, cls = '') =>
     `<g transform="translate(${x} ${y}) scale(${scale})"><g class="${cls}">${SHIPS[type].body()}</g></g>`;
@@ -103,7 +115,9 @@
   // Flotte en orbite : les plus gros devant, nombre dessiné limité (le compte exact est au hangar)
   const SLOTS = { amiral: [[400, 66, .85], [150, 50, .6]], croiseur: [[230, 100, .7], [580, 52, .7], [660, 108, .55]],
     corvette: [[520, 112, .65], [90, 112, .65], [320, 36, .55], [725, 38, .55]],
-    chasseur: [[600, 140, .6], [320, 130, .6], [40, 62, .6], [450, 138, .55], [755, 88, .6], [170, 140, .5]] };
+    chasseur: [[600, 140, .6], [320, 130, .6], [40, 62, .6], [450, 138, .55], [755, 88, .6], [170, 140, .5]],
+    porteur: [[300, 72, .55], [500, 62, .5]], bombardier: [[765, 130, .55], [235, 46, .45]],
+    ravitailleur: [[400, 118, .5], [45, 150, .45]] };
 
   function base(levels, fleet) {
     let s = STARS;
@@ -115,22 +129,5 @@
     return `<svg class="g-scene" viewBox="0 0 800 300" role="img" aria-label="Ta base stellaire et ta flotte">${s}</svg>`;
   }
 
-  // ---------- Bataille : la flotte (à gauche) tire sur la planète (à droite) ----------
-  function battle(index, fleet, won) {
-    const types = ['amiral', 'croiseur', 'corvette', 'chasseur'].flatMap(t => Array(Math.min(3, fleet[t] || 0)).fill(t)).slice(0, 5);
-    const pos = [[110, 100], [80, 40], [80, 160], [190, 55], [190, 145]];
-    let s = STARS;
-    s += `<g transform="translate(640 100)"><g class="g-target${won ? ' won' : ''}">${planetShape(index, 58)}</g></g>`;
-    types.forEach((t, i) => {
-      const [x, y] = pos[i];
-      s += `<path class="g-laser" style="animation-delay:${i * .13}s" d="M${x + 50} ${y}L${600 + (i % 3) * 14} ${72 + i * 14}" ` +
-        `stroke="var(--${i % 2 ? 'go' : 'blue'})" stroke-width="3" pathLength="100"/>` + shipAt(t, x, y, .65, `g-float f${i % 3}`);
-    });
-    for (const [x, y, d] of [[610, 80, .5], [655, 125, .8], [625, 108, 1.1], [668, 78, 1.3]]) {
-      s += `<circle class="g-boom" style="animation-delay:${d}s" cx="${x}" cy="${y}" r="16" fill="var(--gold)"/>`;
-    }
-    return `<svg class="g-scene g-battle" viewBox="0 0 800 200" aria-hidden="true">${s}</svg>`;
-  }
-
-  window.TTGameArt = { base, ship, planet, battle };
+  window.TTGameArt = { base, ship, planet };
 })();

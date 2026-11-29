@@ -174,6 +174,8 @@
   /* Étoiles (cumul total) et compteur de badges d'un exercice */
   .ex-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: .85rem; color: var(--muted); }
   .ex-progress b { color: var(--gold); font-weight: 600; white-space: nowrap; }
+  .ex-resource { width: fit-content; margin: 0 auto 10px; padding: 3px 14px; border-radius: 99px; border: 1px solid rgba(91, 140, 255, .5); background: rgba(91, 140, 255, .12); font-size: .85rem; }
+  .g-assault { color: var(--gold); font-weight: 600; }
   .stars { display: inline-flex; gap: 2px; font-size: 1.5rem; line-height: 1; }
   .stars span { position: relative; color: #394258; }
   .stars i { position: absolute; left: 0; top: 0; overflow: hidden; font-style: normal; color: var(--gold); }
@@ -578,13 +580,11 @@
   .g-target-info h3 { font-size: 2rem; text-transform: uppercase; }
   .g-target-info p { margin: 4px 0; color: var(--muted); }
   .g-target-info p b { color: var(--text); }
-  .g-odds { height: 10px; margin: 8px 0; }
   .g-buy { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; color: var(--muted); font-size: .9rem; }
   .g-report { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; font-weight: 600; }
   .g-report.won { background: rgba(255, 200, 61, .12); border: 1px solid rgba(255, 200, 61, .5); color: var(--gold); }
   .g-report.lost { background: rgba(255, 77, 94, .1); border: 1px solid rgba(255, 77, 94, .5); color: var(--danger); }
-  .g-fight { margin: 0 0 8px; text-align: center; font-family: var(--display); font-weight: 700; font-size: 1.5rem; color: var(--rest); }
-  .g-battle { background: var(--bg); border-radius: 12px; }
+  .g-why { font-size: .9rem; }
   .g-galaxy { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; list-style: none; margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--border); text-align: center; }
   .g-galaxy .g-planet { display: block; width: 100%; max-width: 56px; margin: 0 auto; border-radius: 50%; }
   .g-galaxy small { display: block; font-size: .72rem; color: var(--muted); line-height: 1.2; overflow-wrap: anywhere; }
@@ -620,6 +620,50 @@
   .g-empire-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
   .g-empire-actions .sent { color: var(--go); font-size: .9rem; }
 
+  /* Combat de boss (combat-ui.js) */
+  .c-boss { display: flex; align-items: center; gap: 16px; padding: 12px 14px; border: 1px solid rgba(255, 77, 94, .5); border-radius: 14px; background: var(--card-2); }
+  .c-boss > .g-planet { width: 96px; flex: none; }
+  .c-boss > div { flex: 1; min-width: 0; }
+  .c-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+  .c-title h3 { font-size: 1.6rem; text-transform: uppercase; }
+  .c-title span { font-family: var(--display); font-weight: 700; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+  .c-boss small { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .c-bar { height: 10px; margin: 6px 0 2px; border-radius: 99px; background: var(--track); overflow: hidden; }
+  .c-bar i { display: block; height: 100%; border-radius: 99px; transition: width .3s; }
+  .c-boss-hp i { background: var(--danger); }
+  .c-hp { width: 100%; height: 7px; }
+  .c-hp i { background: var(--go); }
+  .c-intent { margin: 6px 0 0; font-family: var(--display); font-weight: 700; font-size: 1.35rem; color: var(--rest); }
+  .c-intent.nova { color: var(--danger); }
+  .c-intent.repos { color: var(--muted); }
+  .c-last { margin: 10px 0 0; font-size: .88rem; color: var(--muted); text-align: center; }
+  .c-last b { color: var(--text); }
+  .c-last .bad { color: var(--danger); }
+  .c-last .good { color: var(--go); }
+  .c-orders { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 10px 0; color: var(--muted); }
+  .c-orders i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--blue); background: var(--blue); }
+  .c-orders i.used { background: transparent; }
+  .c-squads { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .c-squad { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px; text-align: center; background: var(--card-2); border: 1px solid var(--border); border-radius: 14px; }
+  .c-squad.busy { border-color: var(--blue); }
+  .c-squad.dead { opacity: .4; }
+  .c-squad .g-ship { height: 44px; }
+  .c-squad > b { font-family: var(--display); font-size: 1.15rem; line-height: 1.15; }
+  .c-squad em { font-style: normal; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .c-note { min-height: 1.3em; font-size: .75rem; color: var(--rest); }
+  .c-actions { display: grid; gap: 6px; width: 100%; margin-top: auto; }
+  .c-actions button, .c-combo { display: flex; flex-direction: column; align-items: center; padding: 6px 8px; line-height: 1.25; }
+  .c-actions small, .c-combo small { font-size: .72rem; color: var(--muted); }
+  .c-actions button[aria-pressed="true"] { border-color: var(--blue); background: rgba(91, 140, 255, .25); }
+  .c-fight button:disabled { opacity: .35; cursor: default; }
+  .c-combos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+  .c-combo { border-color: rgba(255, 200, 61, .55); }
+  .c-combo b { color: var(--gold); }
+  .c-combo em { font-size: .72rem; font-style: normal; color: var(--muted); }
+  .c-combo[aria-pressed="true"] { border-color: var(--gold); background: rgba(255, 200, 61, .18); }
+  .c-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; margin-top: 14px; }
+  @media (max-width: 640px) { .c-boss { flex-direction: column; text-align: center; } }
+
   /* Animations du jeu */
   .g-float { animation: g-float 4s ease-in-out infinite; }
   .g-float.f1 { animation-duration: 5s; animation-delay: -2s; }
@@ -628,14 +672,6 @@
   .g-flame { animation: g-flicker .35s steps(2) infinite; }
   .g-lamp { animation: g-flicker 1.8s ease-in-out infinite; }
   @keyframes g-flicker { 50% { opacity: .45; } }
-  .g-laser { stroke-dasharray: 18 100; stroke-dashoffset: 18; stroke-linecap: round; animation: g-shot .55s linear 3 both; }
-  @keyframes g-shot { from { stroke-dashoffset: 18; } to { stroke-dashoffset: -100; } }
-  .g-boom { opacity: 0; transform-box: fill-box; transform-origin: center; animation: g-boom .8s ease-out both; }
-  @keyframes g-boom { 0% { opacity: 0; transform: scale(.2); } 30% { opacity: .9; } 100% { opacity: 0; transform: scale(1.8); } }
-  .g-target { animation: g-shake .18s linear .5s 9; }
-  @keyframes g-shake { 25% { transform: translate(3px, -2px); } 75% { transform: translate(-3px, 2px); } }
-  .g-target.won { animation: g-shake .18s linear .5s 7, g-fall .6s ease-in 1.8s forwards; }
-  @keyframes g-fall { to { opacity: .35; } }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -750,6 +786,7 @@
     <section class="card session" id="warmIntro">
       <div class="kicker">Facultatif · avant ta séance</div>
       <p class="coach" id="warmIntroText"></p>
+      <p class="ex-resource" id="warmResource" hidden></p>
       <div class="actions"><button class="btn-go" id="warmStart">Commencer ▶</button></div>
       <ol class="warm-list" id="warmList"></ol>
     </section>
@@ -824,6 +861,7 @@
       <button class="btn-link" id="exSettingsBtn" style="min-width:96px">⚙ Réglages</button>
     </div>
 
+    <p class="ex-resource" id="exResource" hidden></p>
     <div class="ex-progress" id="exProgress"></div>
 
     <!-- La position à prendre (dessins : demos.js) -->
@@ -921,6 +959,8 @@
 <script src="demos.js"></script>
 <!-- Mode « Base stellaire » (facultatif) -->
 <script src="game-art.js"></script>
+<script src="combat.js"></script>
+<script src="combat-ui.js"></script>
 <script src="game.js"></script>
 
 <script>
@@ -1420,9 +1460,28 @@
     B('eht10', 'etir-hanches', '🌊', 'Fluidité', '10 min au total', 'total', 600),
     B('eht30', 'etir-hanches', '🦎', 'Sans raideur', '30 min au total', 'total', 1800),
     B('ehse10', 'etir-hanches', '🪷', 'Rituel hanches', '10 séances d\'étirement des hanches', 'sessions', 10),
+    // Boss de la base stellaire (statistiques fournies par game.js)
+    B('boss-caillou', 'base', '🪨', 'Casse-caillou', 'Vaincre le boss de Caillou-7', 'boss-caillou', 1),
+    B('boss-rouille', 'base', '🔩', 'Ferraille', 'Vaincre le boss de Rouille', 'boss-rouille', 1),
+    B('boss-ondine', 'base', '🐋', 'Chasse au léviathan', 'Vaincre le boss d\'Ondine', 'boss-ondine', 1),
+    B('boss-verdalia', 'base', '🌿', 'Débroussaillage', 'Vaincre le boss de Verdalia', 'boss-verdalia', 1),
+    B('boss-braise', 'base', '🧯', 'Extincteur', 'Vaincre le boss de Braise', 'boss-braise', 1),
+    B('boss-amethys', 'base', '🔮', 'Prisme brisé', 'Vaincre le boss d\'Améthys', 'boss-amethys', 1),
+    B('boss-solaris', 'base', '☀️', 'Éclipse', 'Vaincre le boss de Solaris', 'boss-solaris', 1),
+    B('boss-cryon', 'base', '🧊', 'Brise-glace', 'Vaincre le boss de Cryon', 'boss-cryon', 1),
+    B('boss-ecarlate', 'base', '♛', 'Couronne écarlate', 'Vaincre le boss d\'Écarlate', 'boss-ecarlate', 1),
+    B('boss-nexus', 'base', '🌌', 'Maître de la galaxie', 'Vaincre le boss de Nexus', 'boss-nexus', 1),
   ];
 
-  const statsCache = () => { const c = {}; return ex => (c[ex || '*'] ||= computeStats(ex || null)); };
+  const statsCache = () => {
+    const c = {};
+    return ex => (c[ex || '*'] ||= ex === 'base' ? G()?.badgeStats() || {} : computeStats(ex || null));
+  };
+  // Les badges des boss n'apparaissent qu'à qui a activé le mode spatial (ou en a déjà gagné un)
+  function visibleBadges() {
+    const base = !!G()?.visible() || BADGES.some(b => b.ex === 'base' && unlocked[b.id]);
+    return base ? BADGES : BADGES.filter(b => b.ex !== 'base');
+  }
   const badgeValue = (b, s) => s[b.stat] || 0;
   const badgeProgress = (b, s) => Math.min(1, badgeValue(b, s) / b.goal);
 
@@ -1521,6 +1580,7 @@
     greet: $('greet'), streak: $('streak'), streakNum: $('streakNum'), streakLabel: $('streakLabel'), streakMsg: $('streakMsg'),
     badgeCount: $('badgeCount'), history: $('history'),
     exDemo: $('exDemo'), demoMain: $('demoMain'), demoSteps: $('demoSteps'),
+    exResource: $('exResource'), warmResource: $('warmResource'),
     exProgress: $('exProgress'), exTitle: $('exTitle'), hint: $('hint'),
     settingsView: $('settingsView'), settingsRoot: $('settingsRoot'),
     sessionCard: $('sessionCard'), stage: $('stage'),
@@ -1927,6 +1987,7 @@
     stopTimer();
     stopFigure();
     warm = { phase: 'intro', i: 0, done: [], startedAt: null, saved: false };
+    renderResource(el.warmResource, WARMUP.id);
     const { MOVES, drawFigure } = W();
     el.warmIntroText.textContent =
       `${MOVES.length} mouvements en ${fmt(warmTotalSec())}, enchaînés automatiquement avec des bips. ` +
@@ -2303,7 +2364,8 @@
     }
 
     // Badges : compteur (lien vers la page) + badges généraux gagnés dans le bandeau streak
-    el.badgeCount.textContent = `${BADGES.filter(b => unlocked[b.id]).length} / ${BADGES.length}`;
+    const badges = visibleBadges();
+    el.badgeCount.textContent = `${badges.filter(b => unlocked[b.id]).length} / ${badges.length}`;
     el.globalBadges.innerHTML = BADGES.filter(b => !b.ex && unlocked[b.id]).map(badgeChip).join('');
 
     S()?.renderHomeStatus(el.socialStatus);
@@ -2347,10 +2409,11 @@
 
   function renderBadges() {
     const statsFor = statsCache();
-    const n = BADGES.filter(b => unlocked[b.id]).length;
-    const ratio = n / BADGES.length;
+    const badges = visibleBadges();
+    const n = badges.filter(b => unlocked[b.id]).length;
+    const ratio = n / badges.length;
     el.bgCount.textContent = n;
-    el.bgTotal.textContent = `/ ${BADGES.length} débloqués`;
+    el.bgTotal.textContent = `/ ${badges.length} débloqués`;
     el.bgBar.style.width = Math.round(ratio * 100) + '%';
     el.bgMsg.textContent =
       n === 0 ? 'Ta collection est vide pour l\'instant : une première séance et le premier badge tombe !'
@@ -2361,7 +2424,7 @@
       : 'Collection complète. Légendaire. 👑';
 
     // Prochains objectifs : les badges verrouillés les plus avancés
-    const next = BADGES.filter(b => !unlocked[b.id])
+    const next = badges.filter(b => !unlocked[b.id])
       .map(b => ({ b, p: badgeProgress(b, statsFor(b.ex)) }))
       .sort((x, y) => y.p - x.p)
       .slice(0, 4);
@@ -2370,6 +2433,7 @@
 
     // Une section par groupe : général, échauffement puis chaque exercice
     const groups = [{ id: null, name: 'Général' }, WARMUP, ...exercises];
+    if (badges.some(b => b.ex === 'base')) groups.push({ id: 'base', name: 'Base stellaire' });
     el.bgGroups.innerHTML = groups.map(g => {
       const list = BADGES.filter(b => (b.ex || null) === g.id);
       const won = list.filter(b => unlocked[b.id]).length;
@@ -2379,8 +2443,15 @@
     }).join('');
   }
 
+  // Ressource du mode spatial (masquée mode éteint)
+  function renderResource(target, exId) {
+    target.textContent = G()?.resourceHint(exId) || '';
+    target.hidden = !target.textContent;
+  }
+
   function renderExHeader() {
     const a = active();
+    renderResource(el.exResource, a.id);
     el.exTitle.textContent = a.name;
     document.title = a.name + ' — ' + baseTitle;
     renderExProgress();
@@ -2828,9 +2899,10 @@
   };
 
   // ---------- Init ----------
+  // Le jeu d'abord : les badges des boss se lisent dans son état
+  try { G()?.init(TT); } catch (e) { console.error('[game] init impossible', e); window.TTGame = null; }
   checkBadges(); // synchronise les badges avec un historique existant
   showStorageWarning();
-  try { G()?.init(TT); } catch (e) { console.error('[game] init impossible', e); window.TTGame = null; }
   try { S()?.init(TT); } catch (e) { console.error('[social] init impossible', e); }
   route();
 })();

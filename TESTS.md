@@ -138,3 +138,15 @@ Exécuté le 26/11/2026, Chrome headless en temps accéléré.
 - 🧪 **Empires** : publication, mise à jour, retrait, carte et fiche ami (pseudo échappé), table absente (classement et fil intacts), reprise à la connexion sur un navigateur sans progression.
 - ⏳ **Après avoir relancé `supabase/schema.sql`** : publication réelle, lecture par un second compte, empire retiré invisible pour les autres, écriture sur la ligne d'un autre refusée.
 - ⏳ **À la main** : plaisir de jeu, prix et défenses, animation de bataille.
+
+## Combats de boss
+
+Exécuté le 30/11/2026. Remplace l'attaque au tirage au sort décrite ci-dessus. Commandes : `node --test tests/*.test.js` et `node tests/e2e.js`.
+
+- ✅ **Moteur** (Node) : actions, combinaisons, recharges, bouclier, nova, victoire, défaite à la 10ᵉ manche, reprise après sérialisation, combats abîmés rejetés, 7 types ou un seul type : toujours terminés.
+- ✅ **Équilibrage** (simulation, un joueur automatique qui anticipe 2 manches, flottes de 1 à 3 types) : pour les 10 boss, ≤ 5 % de victoires à 0,7 × la puissance conseillée, ≥ 50 % à 1,0, ≥ 90 % à 1,3, aucune victoire en tirant sans réfléchir ; chaque combinaison sert au moins une fois ; aucun type seul n'est le meilleur partout.
+- ✅ **Jeu** (Node) : ancienne base conservée, assauts (réserve, échauffement, import, date future), deux onglets, reprise, déblocages, paliers, état publié sous la limite.
+- ✅ **Chrome headless** : victoire complète, ordres et combinaisons, reprise après rechargement, abandon, sans `combat.js` ou `combat-ui.js`, mode éteint, ressource sur les pages, assaut dans le récap, badges, scores des amis (données hostiles) et publication.
+- 🧪 **Empires** : scores et publication avec un faux serveur Supabase.
+- ⏳ **Sur le vrai Supabase** : lecture des paliers et scores (`state->scores`), publication, badges visibles par un second compte.
+- ⏳ **À la main** : plaisir de jeu, difficulté ressentie, paliers renforcés (non simulés), lisibilité sur écran étroit.
