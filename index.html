@@ -140,35 +140,45 @@
   .mini div.gold b { color: var(--gold); }
 
   .ex-list { margin-bottom: 16px; }
+  /* Groupes repliables : un résumé d'une ligne quand c'est fermé */
   .ex-group { font-size: 1.4rem; margin: 22px 0 10px; }
-  .ex-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .ex-section { margin: 10px 0; }
+  .ex-section > summary {
+    list-style: none; cursor: pointer; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px;
+    padding: 12px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--card);
+  }
+  .ex-section > summary::-webkit-details-marker { display: none; }
+  .ex-section > summary::before { content: '▸'; color: var(--muted); transition: transform .15s; align-self: center; }
+  .ex-section[open] > summary::before { transform: rotate(90deg); }
+  .ex-section > summary:hover { border-color: var(--go); }
+  .ex-section .ex-group { font-size: 1.4rem; margin: 0; }
+  .ex-section .sum { color: var(--muted); font-size: .88rem; }
+  .ex-section .ex-grid { margin-top: 12px; }
+  .ex-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   @media (max-width: 760px) { .ex-grid { grid-template-columns: minmax(0, 1fr); } }
   .ex-card {
     position: relative;
     overflow: hidden;
     text-align: left;
-    padding: 22px 22px 20px;
+    padding: 14px 16px 12px;
     border-radius: var(--radius);
     border: 1px solid var(--border);
     background:
-      linear-gradient(120deg, rgba(61, 255, 138, .14), transparent 55%),
+      linear-gradient(120deg, rgba(61, 255, 138, .10), transparent 55%),
       var(--card);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 6px;
+    gap: 4px;
   }
   .ex-card:hover { border-color: var(--go); box-shadow: 0 10px 40px rgba(61, 255, 138, .12); }
-  .ex-card .name { font-family: var(--display); font-weight: 800; font-size: 2.2rem; line-height: 1; text-transform: uppercase; letter-spacing: .02em; }
-  .ex-card .meta { color: var(--muted); font-size: .9rem; }
-  .ex-card .last { color: var(--text); font-size: .95rem; }
-  .ex-card .cta {
-    margin-top: auto;
-    background: var(--go); color: var(--go-ink);
-    font-family: var(--display); font-weight: 800; font-size: 1.3rem; text-transform: uppercase; letter-spacing: .04em;
-    padding: 10px 20px; border-radius: 12px;
-    white-space: nowrap;
-  }
+  .ex-card .name { font-family: var(--display); font-weight: 800; font-size: 1.7rem; line-height: 1; text-transform: uppercase; letter-spacing: .02em; }
+  .ex-card .meta { color: var(--muted); font-size: .85rem; }
+  .ex-card .last { color: var(--text); font-size: .9rem; }
+  .ex-card .stars { font-size: 1.2rem; }
+  .ex-card .ex-progress b, .ex-card .ex-progress > span:last-child { display: none; }
+  .ex-stats { margin: 4px 0 12px; text-align: center; }
+  .ex-stats .mini { justify-content: center; }
   .ex-card .ex-badges { margin-bottom: 12px; }
 
   /* Étoiles (cumul total) et compteur de badges d'un exercice */
@@ -490,6 +500,9 @@
   .warm-banner .txt { flex: 1; min-width: 0; }
   .warm-banner b { display: block; font-family: var(--display); font-size: 1.5rem; line-height: 1.15; color: var(--rest); text-transform: uppercase; letter-spacing: .03em; }
   .warm-banner small { color: var(--muted); font-size: .88rem; display: block; }
+  .stretch-banner { border-color: rgba(91, 140, 255, .55); }
+  .stretch-banner:hover { border-color: var(--blue); background: rgba(91, 140, 255, .07); }
+  .stretch-banner b, .stretch-banner .state { color: var(--blue) !important; }
   .warm-banner .state { font-family: var(--display); font-weight: 700; font-size: 1.15rem; color: var(--rest); white-space: nowrap; }
   .warm-banner.done .state { color: var(--go); }
 
@@ -717,6 +730,12 @@
       <span class="state" id="warmBannerState"></span>
     </button>
 
+    <button class="warm-banner stretch-banner" id="stretchBanner" hidden>
+      <span class="ic">🧘</span>
+      <span class="txt"><b>Étirements guidés</b><small id="stretchBannerInfo"></small></span>
+      <span class="state" id="stretchBannerState"></span>
+    </button>
+
     <div class="ex-list" id="exList"></div>
 
     <section class="card">
@@ -779,12 +798,12 @@
   <div id="warmView" hidden>
     <div class="topbar">
       <button id="warmBack" class="btn-ghost">← Accueil</button>
-      <h1>Échauffement</h1>
+      <h1 id="warmTitle">Échauffement</h1>
       <span style="width:96px"></span>
     </div>
 
     <section class="card session" id="warmIntro">
-      <div class="kicker">Facultatif · avant ta séance</div>
+      <div class="kicker" id="warmKicker">Facultatif · avant ta séance</div>
       <p class="coach" id="warmIntroText"></p>
       <p class="ex-resource" id="warmResource" hidden></p>
       <div class="actions"><button class="btn-go" id="warmStart">Commencer ▶</button></div>
@@ -863,6 +882,7 @@
 
     <p class="ex-resource" id="exResource" hidden></p>
     <div class="ex-progress" id="exProgress"></div>
+    <div class="ex-stats" id="exStats"></div>
 
     <!-- La position à prendre (dessins : demos.js) -->
     <section class="card demo-card" id="exDemo" hidden>
@@ -1008,12 +1028,12 @@
     prepMsg: 'Mets-toi en place, mains au sol près des hanches…', holdMsg: 'Tiens bon ! Repousse le sol, épaules basses.',
   };
   const STRETCH = {
-    group: 'stretch', type: 'timed', unit: 'seconde', start: 30, inc: 0, rest: 15, prep: 5,
+    group: 'stretch', type: 'timed', unit: 'seconde', start: 30, inc: 0, sets: 1, rest: 15, prep: 5,
     stars: [120, 600, 1800, 3600, 7200],
     held: 'étiré', heldNoun: 'd\'étirement', ready: 'te placer', drop: 'J\'arrête ✋',
     prepMsg: 'Installe-toi dans la position…', holdMsg: 'Respire lentement, sans jamais forcer jusqu\'à la douleur.',
   };
-  const GROUPS = [['force', 'Force'], ['learn', 'Apprendre le L-sit'], ['stretch', 'Étirements']];
+  const GROUPS = [['force', 'Force'], ['floor', 'Au sol, sans matériel'], ['learn', 'Apprendre le L-sit'], ['stretch', 'Étirements']];
   const DEFAULT_EX = [
     { id: 'tractions', group: 'force', name: 'Tractions', type: 'reps', unit: 'traction', start: 1, inc: 1, rest: 90,
       zone: 'dos, biceps', stars: [50, 250, 750, 2000, 5000],
@@ -1050,6 +1070,41 @@
       zone: 'fessiers', stars: [100, 500, 1500, 3000, 5000],
       how: 'Sur le dos, pieds au sol : monte le bassin en serrant les fessiers.',
       tips: ['Serre les fessiers en haut.', 'Pousse dans les talons.'] },
+    { id: 'fentes', group: 'floor', name: 'Fentes', type: 'reps', unit: 'fente', start: 12, inc: 0, rest: 90,
+      zone: 'cuisses, fessiers', stars: [100, 500, 1500, 3000, 5000],
+      how: 'Un grand pas en avant, genou arrière près du sol, puis reviens. Alterne les jambes : une fente = une jambe.',
+      tips: ['Buste droit, genou avant au-dessus du pied.', 'Pousse dans le talon avant.'] },
+    { id: 'bulgare', group: 'floor', name: 'Squat bulgare', type: 'reps', unit: 'squat bulgare', units: 'squats bulgares', start: 8, inc: 0, rest: 90,
+      zone: 'cuisses · pied arrière sur une chaise', stars: [50, 250, 750, 1500, 3000],
+      how: 'Pied arrière posé sur une chaise stable : descends sur la jambe avant. Compte les deux jambes dans la série.',
+      tips: ['Descends droit, sans te pencher.', 'Change de jambe à la prochaine série.'] },
+    { id: 'climbers', group: 'floor', name: 'Mountain climbers', type: 'reps', unit: 'montée', units: 'montées', start: 20, inc: 0, rest: 90,
+      zone: 'abdos, cardio', stars: [200, 1000, 3000, 6000, 10000],
+      how: 'En position de pompe, ramène un genou vers la poitrine puis l\'autre, vite. Chaque genou compte pour une.',
+      tips: ['Hanches basses, épaules au-dessus des mains.', 'Garde un rythme régulier.'] },
+    { id: 'superman', group: 'floor', name: 'Superman', type: 'reps', unit: 'superman', units: 'supermans', start: 12, inc: 0, rest: 90,
+      zone: 'bas du dos, fessiers', stars: [100, 500, 1500, 3000, 5000],
+      how: 'À plat ventre, bras tendus devant : décolle bras et jambes ensemble, marque une pause, redescends.',
+      tips: ['Regarde le sol, nuque longue.', 'Serre les fessiers en haut.'] },
+    { id: 'diamant', group: 'floor', name: 'Pompes diamant', type: 'reps', unit: 'pompe diamant', units: 'pompes diamant', start: 6, inc: 0, rest: 90,
+      zone: 'triceps', stars: [50, 250, 750, 1500, 3000],
+      how: 'Mains rapprochées sous la poitrine, pouces et index qui se touchent (en losange). Genoux au sol si besoin.',
+      tips: ['Coudes près du corps.', 'Corps aligné, ventre serré.'] },
+    { id: 'declinees', group: 'floor', name: 'Pompes déclinées', type: 'reps', unit: 'pompe déclinée', units: 'pompes déclinées', start: 8, inc: 0, rest: 90,
+      zone: 'haut des pectoraux, épaules · pieds sur une chaise', stars: [50, 250, 750, 1500, 3000],
+      how: 'Pieds posés sur une chaise ou un canapé, mains au sol : fais une pompe, corps bien droit.',
+      tips: ['Ne creuse pas le dos.', 'Plus les pieds sont hauts, plus c\'est dur.'] },
+    { id: 'burpees', group: 'floor', name: 'Burpees', type: 'reps', unit: 'burpee', start: 8, inc: 0, rest: 90,
+      zone: 'tout le corps, cardio', stars: [50, 250, 750, 1500, 3000],
+      how: 'Accroupi, jambes en arrière en planche, pompe (facultative), reviens et saute en l\'air.',
+      tips: ['Reste fluide, pas besoin de courir.', 'Respire à chaque saut.'] },
+    { id: 'lateral', group: 'floor', name: 'Gainage latéral', type: 'timed', unit: 'seconde', start: 20, inc: 5, rest: 90, prep: 5,
+      zone: 'obliques, taille',
+      stars: [120, 600, 1800, 3600, 7200],
+      how: 'Sur un avant-bras, corps en ligne, hanches hautes. Change de côté à chaque série.',
+      held: 'tenu', heldNoun: 'de gainage', ready: 'te mettre en place', drop: 'J\'arrête ✋',
+      prepMsg: 'Mets-toi sur le côté, coude sous l\'épaule…', holdMsg: 'Tiens bon ! Hanches hautes, corps en ligne.',
+      tips: ['Change de côté à la prochaine série.', 'Ne laisse pas le bassin tomber.'] },
     { id: 'tuck', group: 'learn', name: 'Tuck sit au sol', type: 'timed', unit: 'seconde', start: 5, inc: 5, rest: 90, prep: 5,
       zone: 'étape 1 : genoux groupés', stars: [60, 300, 900, 1800, 3600], ...FLOOR_SIT,
       how: 'En appui sur les mains, bras tendus, genoux contre la poitrine : décolle les pieds.',
@@ -1064,15 +1119,46 @@
     { id: 'etir-ischios', name: 'Étirement ischios', ...STRETCH, zone: 'arrière des cuisses',
       how: 'Assis, jambes tendues : penche-toi vers l\'avant, dos long.',
       tips: ['Le dos reste long, sans à-coups.', 'Souffle et laisse-toi descendre.'] },
-    { id: 'etir-hanches', name: 'Étirement hanches', ...STRETCH, zone: 'avant des hanches',
+    { id: 'etir-hanches', name: 'Étirement hanches', ...STRETCH, sets: 2, zone: 'avant des hanches',
       how: 'En fente basse, genou arrière au sol : avance le bassin. Change de côté à chaque série.',
       tips: ['Change de côté à la prochaine série.', 'Buste droit, bassin vers l\'avant.'] },
+    { id: 'etir-cou', name: 'Étirement cou', ...STRETCH, sets: 2, zone: 'cou, trapèzes',
+      how: 'Assis ou debout, incline l\'oreille vers l\'épaule ; une main peut accompagner doucement. Un côté par série.',
+      tips: ['Épaule opposée bien basse.', 'Change de côté à la prochaine série.'] },
+    { id: 'etir-pecs', name: 'Étirement pectoraux', ...STRETCH, zone: 'pectoraux',
+      how: 'Avant-bras contre un mur ou un montant de porte, coude à hauteur d\'épaule : tourne le buste à l\'opposé.',
+      tips: ['Poitrine ouverte, épaule basse.', 'Pas de douleur dans l\'épaule.'] },
+    { id: 'etir-triceps', name: 'Étirement triceps', ...STRETCH, sets: 2, zone: 'arrière des bras',
+      how: 'Une main derrière la nuque, coude vers le plafond : l\'autre main tire doucement le coude. Un bras par série.',
+      tips: ['Dos droit, ventre rentré.', 'Change de bras à la prochaine série.'] },
+    { id: 'etir-poignets', name: 'Étirement poignets', ...STRETCH, zone: 'poignets, avant-bras',
+      how: 'À quatre pattes, paumes au sol doigts vers les genoux : recule doucement les hanches. Puis dos des mains au sol si c\'est confortable.',
+      tips: ['Va doucement, les poignets sont fragiles.', 'Respire, sans forcer.'] },
+    { id: 'etir-dos', name: 'Étirement dos (posture de l\'enfant)', ...STRETCH, zone: 'dos, épaules',
+      how: 'À genoux, fesses sur les talons : allonge les bras devant toi et laisse le front descendre vers le sol.',
+      tips: ['Allonge les bras loin devant.', 'Laisse le dos s\'arrondir et se détendre.'] },
+    { id: 'etir-torsion', name: 'Torsion allongée', ...STRETCH, sets: 2, zone: 'bas du dos, flancs',
+      how: 'Sur le dos, un genou plié ramené de l\'autre côté, épaules au sol, regard opposé. Un côté par série.',
+      tips: ['Garde les deux épaules au sol.', 'Change de côté à la prochaine série.'] },
+    { id: 'etir-quads', name: 'Étirement quadriceps', ...STRETCH, sets: 2, zone: 'avant des cuisses',
+      how: 'Debout (main sur un mur si besoin), attrape un pied derrière toi et rapproche le talon des fesses. Une jambe par série.',
+      tips: ['Genoux proches l\'un de l\'autre.', 'Change de jambe à la prochaine série.'] },
+    { id: 'etir-mollets', name: 'Étirement mollets', ...STRETCH, sets: 2, zone: 'mollets',
+      how: 'Mains contre un mur, une jambe tendue en arrière, talon au sol : avance le buste. Une jambe par série.',
+      tips: ['Talon arrière bien posé.', 'Change de jambe à la prochaine série.'] },
+    { id: 'etir-pigeon', name: 'Étirement fessiers (pigeon)', ...STRETCH, sets: 2, zone: 'fessiers, hanches',
+      how: 'Un genou plié devant, jambe arrière tendue au sol : penche le buste vers l\'avant. Un côté par série.',
+      tips: ['Bassin bien posé, buste long.', 'Change de côté à la prochaine série.'] },
+    { id: 'etir-papillon', name: 'Étirement papillon', ...STRETCH, zone: 'intérieur des cuisses',
+      how: 'Assis, plantes de pieds l\'une contre l\'autre, genoux écartés : penche le buste, dos long.',
+      tips: ['Laisse les genoux tomber.', 'Dos long, sans forcer.'] },
   ];
   // Échauffement : activité à part (hors de DEFAULT_EX, pas de réglages ni de carte d'exercice),
   // mais enregistrée dans l'historique. Mouvements et visuels : warmup.js (facultatif).
   const WARMUP = { id: 'echauffement', name: 'Échauffement', type: 'warmup', unit: 'échauffement' };
   const WARMUP_MIN = 10; // mouvements menés au bout pour que l'échauffement soit enregistré
   const WARM_HASH = '#/echauffement';
+  const ROUTINE_HASH = '#/etirements';
   const isWarmup = h => h.exId === WARMUP.id;
   const W = () => window.TTWarmup || null;
   // La liste des exercices est fixée par DEFAULT_EX (ordre compris) ; on ne reprend du
@@ -1095,6 +1181,8 @@
     const s = Array.isArray(stored) ? stored.find(e => e && e.id === d.id) : null;
     const ex = defaultEx(d);
     if (s) for (const f of fieldsOf(ex)) {
+      // Étirements : 0 série (libre) était l'ancien défaut, pas un choix → on garde la tenue unique
+      if (f.key === 'sets' && ex.group === 'stretch' && s.sets === 0) continue;
       if (Number.isFinite(s[f.key])) ex[f.key] = Math.min(f.max(ex.type === 'timed'), Math.max(f.min, Math.round(s[f.key])));
     }
     return ex;
@@ -1322,6 +1410,27 @@
   // ex = exercice concerné (stats de cet exercice) ; sans ex = stats globales.
   // Les `id` sont des clés de tt.badges : ne jamais les renommer.
   const B = (id, ex, icon, name, desc, stat, goal) => ({ id, ex, icon, name, desc, stat, goal });
+
+  // Fabriques de badges (mêmes paliers que les exercices écrits à la main).
+  // names = [icône, nom] pour chaque badge, dans l'ordre des paliers.
+  const fmtDur = n => n < 60 ? `${n} s` : n % 60 ? `${Math.floor(n / 60)} min ${n % 60}` : n < 3600 ? `${n / 60} min` : `${n / 3600} h`;
+  const STAT_CODE = { bestSet: 'a', bestSession: 's', total: 't', sessions: 'n' };
+  const fmtBig = n => n.toLocaleString('fr-FR');
+  // reps : [série a, série b, séance a, séance b, cumul a, b, c] + 10 séances (8 badges)
+  function repsBadges(ex, p, plural, label, goals, names) {
+    const rows = [['bestSet', goals[0]], ['bestSet', goals[1]], ['bestSession', goals[2]], ['bestSession', goals[3]],
+      ['total', goals[4]], ['total', goals[5]], ['total', goals[6]], ['sessions', 10]];
+    return rows.map(([stat, g], i) => B(`${p}-${STAT_CODE[stat]}${g}`, ex, names[i][0], names[i][1],
+      stat === 'bestSet' ? `${fmtBig(g)} ${plural} d'affilée` : stat === 'bestSession' ? `${fmtBig(g)} ${plural} en une séance`
+        : stat === 'total' ? `${fmtBig(g)} ${plural} au total` : `10 séances de ${label}`, stat, g));
+  }
+  // tenu : 3 durées de série, 1 séance, 2 cumuls + 10 séances (7 badges) ; avec `short`, 2 séries et 2 cumuls (5 badges)
+  function timedBadges(ex, p, label, goals, names) {
+    const rows = goals.map(([stat, g]) => [stat, g]).concat([['sessions', 10]]);
+    return rows.map(([stat, g], i) => B(`${p}-${STAT_CODE[stat]}${g}`, ex, names[i][0], names[i][1],
+      stat === 'bestSet' ? `Tenir ${fmtDur(g)}` : stat === 'bestSession' ? `${fmtDur(g)} en une séance`
+        : stat === 'total' ? `${fmtDur(g)} au total` : `10 séances de ${label}`, stat, g));
+  }
   const BADGES = [
     // Général
     B('s1',    null, '🎯', 'Premier pas',     '1re séance',                                  'sessions', 1),
@@ -1339,7 +1448,7 @@
     B('late',  null, '🌙', 'Oiseau de nuit',  'Une séance après 22 h',                       'late', 1),
     B('try',   null, '🧭', 'Explorateur·rice', `Essayer les ${exercises.length} exercices`,  'tried', exercises.length),
     B('poly3', null, '🎨', 'Polyvalent·e',    '3 exercices différents le même jour',         'variety', 3),
-    B('poly4', null, '🧩', 'Grand chelem',    `Les ${exercises.length} exercices le même jour`, 'variety', exercises.length),
+    B('poly4', null, '🧩', 'Grand chelem',    '10 exercices différents le même jour',       'variety', 10),
     B('long',  null, '⌛', 'Endurance',       'Une séance de 20 min',                        'longest', 1200),
     // Échauffement
     B('w1',  'echauffement', '♨️', 'Mise en route',   '1er échauffement',  'sessions', 1),
@@ -1460,6 +1569,35 @@
     B('eht10', 'etir-hanches', '🌊', 'Fluidité', '10 min au total', 'total', 600),
     B('eht30', 'etir-hanches', '🦎', 'Sans raideur', '30 min au total', 'total', 1800),
     B('ehse10', 'etir-hanches', '🪷', 'Rituel hanches', '10 séances d\'étirement des hanches', 'sessions', 10),
+    // Au sol, sans matériel
+    ...repsBadges('fentes', 'fe', 'fentes', 'fentes', [20, 40, 100, 200, 500, 2000, 5000],
+      [['🦶', 'Première fente'], ['🚶', 'Grande enjambée'], ['🏃', 'Cent fentes'], ['🦿', 'Jambes de feu'], ['🛣️', 'Longue route'], ['🌄', 'Marcheur·se'], ['🗺️', 'Tour du monde'], ['🔂', 'Jour des fentes']]),
+    ...repsBadges('bulgare', 'bu', 'squats bulgares', 'squat bulgare', [10, 20, 50, 100, 250, 1000, 3000],
+      [['🪑', 'Sur la chaise'], ['🇧🇬', 'Équilibriste'], ['🏰', 'Forteresse'], ['⚔️', 'Armure de cuisses'], ['🧗', 'Ascension'], ['🏔️', 'Pic bulgare'], ['🐻', 'Ours de Bulgarie'], ['🪜', 'Jambe par jambe']]),
+    ...repsBadges('climbers', 'cl', 'montées', 'mountain climbers', [40, 80, 200, 400, 1000, 4000, 10000],
+      [['🐐', 'Chèvre de montagne'], ['⛰️', 'Alpiniste'], ['🧗‍♀️', 'Cordée'], ['🌋', 'Éruption'], ['🥾', 'Sentier'], ['🗻', 'Grande voie'], ['🏴', 'Everest'], ['🎒', 'Sortie en montagne']]),
+    ...repsBadges('superman', 'su', 'supermans', 'superman', [20, 30, 100, 200, 500, 2000, 5000],
+      [['🦸', 'Prêt·e au vol'], ['🪂', 'Cape au vent'], ['☁️', 'Au-dessus des nuages'], ['⚡', 'Éclair'], ['🛰️', 'Orbite'], ['🌠', 'Étoile filante'], ['🪐', 'Hors de la galaxie'], ['🦸‍♀️', 'Mission quotidienne']]),
+    ...repsBadges('diamant', 'di2', 'pompes diamant', 'pompes diamant', [10, 20, 50, 100, 250, 1000, 3000],
+      [['💎', 'Taillé·e'], ['💠', 'Facette'], ['🔹', 'Brillant'], ['👑', 'Joyau'], ['🪙', 'Écrin'], ['🏦', 'Coffre-fort'], ['🔷', 'Mine de diamants'], ['🔶', 'Triceps en or']]),
+    ...repsBadges('declinees', 'dc', 'pompes déclinées', 'pompes déclinées', [10, 20, 50, 100, 250, 1000, 3000],
+      [['📉', 'Pente douce'], ['🎢', 'Montagnes russes'], ['🛝', 'Toboggan'], ['🌊', 'Descente'], ['🧱', 'Mur de pectoraux'], ['⛰️', 'Falaise'], ['🏞️', 'Grand canyon'], ['📆', 'Jour de pente']]),
+    ...repsBadges('burpees', 'bp', 'burpees', 'burpees', [10, 20, 50, 100, 250, 1000, 3000],
+      [['🔥', 'Dix burpees'], ['💥', 'Vingt burpees'], ['🥵', 'Souffle court'], ['🚀', 'Décollage cent'], ['🌡️', 'Fournaise'], ['🌞', 'Soleil de plomb'], ['☄️', 'Météorite'], ['🎯', 'Rendez-vous burpees']]),
+    ...timedBadges('lateral', 'la', 'gainage latéral', [['bestSet', 30], ['bestSet', 45], ['bestSet', 60], ['bestSession', 180], ['total', 900], ['total', 1800]],
+      [['↔️', 'De côté'], ['📐', 'Taille de guêpe'], ['🪟', 'Sur la tranche'], ['⏲️', 'Trois minutes'], ['🏝️', 'Quart d\'heure'], ['🌅', 'Gainé·e une demi-heure'], ['🧭', 'Fidèle au côté']]),
+    // Étirements (5 badges chacun)
+    ...[['etir-cou', 'ec', 'cou', [['🦒', 'Cou de girafe'], ['🎠', 'Nuque libre'], ['🧴', 'Détente cervicale'], ['🪶', 'Légèreté'], ['🔔', 'Rituel cou']]],
+      ['etir-pecs', 'ep', 'pectoraux', [['🚪', 'Porte ouverte'], ['🦅', 'Ailes déployées'], ['🌬️', 'Grande respiration'], ['🏞️', 'Poitrine large'], ['📖', 'Rituel pectoraux']]],
+      ['etir-triceps', 'et', 'triceps', [['🧴', 'Bras libérés'], ['🎻', 'Archet'], ['🪢', 'Souplesse des bras'], ['🍃', 'Bras de velours'], ['🧵', 'Rituel triceps']]],
+      ['etir-poignets', 'ew', 'poignets', [['⌚', 'Poignets souples'], ['🤝', 'Prise douce'], ['🎹', 'Doigts de pianiste'], ['🪄', 'Poignets de magicien·ne'], ['🔑', 'Rituel poignets']]],
+      ['etir-dos', 'ed', 'dos', [['🐢', 'Tortue'], ['🙏', 'Posture de l\'enfant'], ['🌾', 'Dos de velours'], ['🛌', 'Dos détendu'], ['🪔', 'Rituel dos']]],
+      ['etir-torsion', 'eo', 'torsion', [['🌀', 'Spirale'], ['🥨', 'Bretzel'], ['🍥', 'Tourbillon'], ['🐍', 'Serpent'], ['🎡', 'Rituel torsion']]],
+      ['etir-quads', 'eq', 'quadriceps', [['🦵', 'Cuisses libres'], ['🦩', 'Sur un pied'], ['🪀', 'Ressort'], ['🌴', 'Souplesse tropicale'], ['🏹', 'Rituel quadriceps']]],
+      ['etir-mollets', 'em', 'mollets', [['🪨', 'Mollets détendus'], ['🧱', 'Mur d\'appui'], ['🐇', 'Foulée'], ['🚲', 'Tour de pédale'], ['👟', 'Rituel mollets']]],
+      ['etir-pigeon', 'eg', 'fessiers', [['🕊️', 'Pigeon'], ['🪺', 'Nid douillet'], ['🌸', 'Bassin libéré'], ['🦢', 'Cygne'], ['🍑', 'Rituel fessiers']]],
+      ['etir-papillon', 'ey', 'papillon', [['🦋', 'Papillon'], ['🌼', 'Ailes ouvertes'], ['🪻', 'Genoux au sol'], ['🌷', 'Fleur de souplesse'], ['🐛', 'Rituel papillon']]],
+    ].flatMap(([ex, p, label, names]) => timedBadges(ex, p, `étirement ${label}`, [['bestSet', 45], ['bestSet', 60], ['total', 600], ['total', 1800]], names)),
     // Boss de la base stellaire (statistiques fournies par game.js)
     B('boss-caillou', 'base', '🪨', 'Casse-caillou', 'Vaincre le boss de Caillou-7', 'boss-caillou', 1),
     B('boss-rouille', 'base', '🔩', 'Ferraille', 'Vaincre le boss de Rouille', 'boss-rouille', 1),
@@ -1581,7 +1719,7 @@
     badgeCount: $('badgeCount'), history: $('history'),
     exDemo: $('exDemo'), demoMain: $('demoMain'), demoSteps: $('demoSteps'),
     exResource: $('exResource'), warmResource: $('warmResource'),
-    exProgress: $('exProgress'), exTitle: $('exTitle'), hint: $('hint'),
+    exProgress: $('exProgress'), exStats: $('exStats'), exTitle: $('exTitle'), hint: $('hint'),
     settingsView: $('settingsView'), settingsRoot: $('settingsRoot'),
     sessionCard: $('sessionCard'), stage: $('stage'),
     goPanel: $('goPanel'), goKicker: $('goKicker'), goNum: $('goNum'), goUnit: $('goUnit'),
@@ -1593,7 +1731,7 @@
     sumSets: $('sumSets'), sumBest: $('sumBest'), sumTime: $('sumTime'), sumStairs: $('sumStairs'),
     sumRecords: $('sumRecords'), sumBadgesWrap: $('sumBadgesWrap'), sumBadges: $('sumBadges'), sumStreak: $('sumStreak'),
     toast: $('toast'), confetti: $('confetti'),
-    warmView: $('warmView'), warmBanner: $('warmBanner'), warmBannerInfo: $('warmBannerInfo'), warmBannerState: $('warmBannerState'),
+    warmView: $('warmView'), warmTitle: $('warmTitle'), warmKicker: $('warmKicker'), stretchBanner: $('stretchBanner'), stretchBannerInfo: $('stretchBannerInfo'), stretchBannerState: $('stretchBannerState'), warmBanner: $('warmBanner'), warmBannerInfo: $('warmBannerInfo'), warmBannerState: $('warmBannerState'),
     warmIntro: $('warmIntro'), warmIntroText: $('warmIntroText'), warmList: $('warmList'),
     warmRun: $('warmRun'), warmStep: $('warmStep'), warmDots: $('warmDots'), warmStage: $('warmStage'), warmFig: $('warmFig'),
     warmRingFg: $('warmRingFg'), warmPhase: $('warmPhase'), warmTime: $('warmTime'), warmName: $('warmName'),
@@ -1628,15 +1766,15 @@
       location.hash = exHash(activeId); // annule la navigation
       return;
     }
-    const toWarm = location.hash === WARM_HASH && !!W();
-    if (view === 'warm' && toWarm) return;
-    if (view === 'warm' && warmInProgress() && !confirm('Un échauffement est en cours. L\'abandonner ?')) {
-      location.hash = WARM_HASH;
+    const toKind = location.hash === WARM_HASH && W() ? 'warm' : location.hash === ROUTINE_HASH && stretchMoves() ? 'stretch' : null;
+    if (view === 'warm' && toKind && toKind === warm?.kind) return;
+    if (view === 'warm' && warmInProgress() && !confirm(warm.kind === 'stretch' ? 'Les étirements sont en cours. Les abandonner ?' : 'Un échauffement est en cours. L\'abandonner ?')) {
+      location.hash = warm.kind === 'stretch' ? ROUTINE_HASH : WARM_HASH;
       return;
     }
     const set = location.hash.match(/^#\/reglages(?:\/(.+))?$/);
     if (target) showExercise(target);
-    else if (toWarm) showWarmup();
+    else if (toKind) showWarmup(toKind);
     else if (set) showSettings(set[1] && decodeURIComponent(set[1]));
     else if (location.hash === '#/badges') showBadges();
     else if (location.hash === '#/amis') showFriends();
@@ -1965,7 +2103,32 @@
 
   const warmInProgress = () => !!warm && (warm.phase === 'prep' || warm.phase === 'move');
   const warmDoneCount = () => warm.done.filter(Boolean).length;
-  const warmTotalSec = () => W().MOVES.reduce((n, m) => n + m.sec + W().PREP, 0);
+  const warmTotalSec = () => rt.moves.reduce((n, m) => n + m.sec + rt.prep, 0);
+
+  // Routine d'étirements guidés : les mouvements viennent des démonstrations (demos.js) et des
+  // exercices d'étirement ; chaque étirement mené au bout devient une séance de cet exercice.
+  const STRETCH_ROUTINE = [['etir-epaules', 1], ['etir-triceps', 2], ['etir-cou', 2], ['etir-dos', 1], ['etir-hanches', 2],
+    ['etir-quads', 2], ['etir-ischios', 1], ['etir-mollets', 2], ['etir-papillon', 1]]; // [id, nombre de côtés]
+  const STRETCH_PREP = 5;
+  function stretchMoves() {
+    const D = window.TTDemos;
+    if (!D || !window.TTFigures) return null;
+    const out = [];
+    for (const [id, sides] of STRETCH_ROUTINE) {
+      const e = exById(id), d = D[id];
+      if (!e || !d) continue;
+      for (let side = 1; side <= sides; side++) {
+        out.push({ exId: id, name: e.name + (sides > 1 ? ` · ${side === 1 ? '1er' : '2e'} côté` : ''), sec: e.start,
+          tip: e.how, zones: e.zone.split(/\s*[,·]\s*/), frames: d.steps.map(x => x.pose), props: d.props, period: 6 });
+      }
+    }
+    return out.length ? out : null;
+  }
+  // Routine en cours : mouvements, transition (s) et dessin
+  let rt = null;
+  const routineOf = kind => kind === 'stretch'
+    ? { kind, moves: stretchMoves(), prep: STRETCH_PREP, drawFigure: (...a) => window.TTFigures.drawFigure(...a) }
+    : { kind, moves: W().MOVES, prep: W().PREP, drawFigure: (...a) => W().drawFigure(...a) };
 
   function stopFigure() {
     figure?.stop();
@@ -1976,22 +2139,29 @@
     for (const p of [el.warmIntro, el.warmRun, el.warmRecap]) p.hidden = p !== panel;
   }
 
-  function showWarmup() {
+  function showWarmup(kind = 'warm') {
     leaveSession();
+    rt = routineOf(kind);
     warmIntro();
+    const st = kind === 'stretch';
+    el.warmTitle.textContent = st ? 'Étirements guidés' : 'Échauffement';
+    el.warmKicker.textContent = st ? 'Facultatif · après ta séance, ou quand tu veux' : 'Facultatif · avant ta séance';
     setView('warm');
-    document.title = 'Échauffement — ' + baseTitle;
+    document.title = (st ? 'Étirements guidés — ' : 'Échauffement — ') + baseTitle;
   }
 
   function warmIntro() {
     stopTimer();
     stopFigure();
-    warm = { phase: 'intro', i: 0, done: [], startedAt: null, saved: false };
-    renderResource(el.warmResource, WARMUP.id);
-    const { MOVES, drawFigure } = W();
-    el.warmIntroText.textContent =
-      `${MOVES.length} mouvements en ${fmt(warmTotalSec())}, enchaînés automatiquement avec des bips. ` +
-      `Les 2 derniers se font à la barre. Enregistré à partir de ${WARMUP_MIN} mouvements menés au bout.`;
+    warm = { kind: rt.kind, phase: 'intro', i: 0, done: [], endAt: [], startedAt: null, saved: false };
+    const { moves: MOVES, drawFigure } = rt;
+    const stretch = rt.kind === 'stretch';
+    renderResource(el.warmResource, stretch ? MOVES[0].exId : WARMUP.id);
+    el.warmIntroText.textContent = stretch
+      ? `${MOVES.length} étirements en ${fmt(warmTotalSec())}, enchaînés automatiquement avec des bips, un côté après l'autre. ` +
+        'Chaque étirement mené au bout est enregistré comme une séance (étoiles et badges). Respire, sans jamais forcer jusqu\'à la douleur.'
+      : `${MOVES.length} mouvements en ${fmt(warmTotalSec())}, enchaînés automatiquement avec des bips. ` +
+        `Les 2 derniers se font à la barre. Enregistré à partir de ${WARMUP_MIN} mouvements menés au bout.`;
     el.warmList.innerHTML = '';
     MOVES.forEach((m, i) => {
       const li = document.createElement('li');
@@ -2013,7 +2183,7 @@
 
   // Transition : on montre déjà le mouvement qui arrive
   function warmPrepare() {
-    const { MOVES, PREP, drawFigure } = W();
+    const { moves: MOVES, prep: PREP, drawFigure } = rt;
     const m = MOVES[warm.i];
     stopFigure();
     figure = drawFigure(el.warmFig, m);
@@ -2067,10 +2237,11 @@
     if (r > 0) return;
     if (warm.phase === 'prep') {
       goTone();
-      warmCountdown('move', W().MOVES[warm.i].sec);
+      warmCountdown('move', rt.moves[warm.i].sec);
     } else {
       beep();
-      warm.done[warm.i] = W().MOVES[warm.i].sec;
+      warm.done[warm.i] = rt.moves[warm.i].sec;
+      warm.endAt[warm.i] = Date.now();
       warmAdvance();
     }
   }
@@ -2080,7 +2251,7 @@
     stopTimer();
     warm.done[warm.i] ||= null;
     warm.i++;
-    if (warm.i >= W().MOVES.length) finishWarmup();
+    if (warm.i >= rt.moves.length) finishWarmup();
     else warmPrepare();
   }
 
@@ -2109,9 +2280,12 @@
   function warmStop() {
     if (!warmInProgress()) return;
     const n = warmDoneCount();
-    if (n < WARMUP_MIN) {
+    const stretch = warm.kind === 'stretch', need = stretch ? 1 : WARMUP_MIN;
+    if (n < need) {
       const left = remaining();
-      if (!confirm(`${n} mouvement${n > 1 ? 's' : ''} sur ${WARMUP_MIN} nécessaires : rien ne sera enregistré. Arrêter quand même ?`)) {
+      const msg = stretch ? 'Aucun étirement mené au bout : rien ne sera enregistré. Arrêter quand même ?'
+        : `${n} mouvement${n > 1 ? 's' : ''} sur ${WARMUP_MIN} nécessaires : rien ne sera enregistré. Arrêter quand même ?`;
+      if (!confirm(msg)) {
         if (timer.remainingWhenPaused === null) timer.endAt = Date.now() + left; // le temps de la question ne compte pas
         return;
       }
@@ -2119,34 +2293,63 @@
     finishWarmup();
   }
 
+  // Étirements : une séance par exercice mené au bout (même format qu'une séance normale)
+  function saveStretchRoutine() {
+    const byEx = new Map();
+    rt.moves.forEach((m, i) => {
+      if (!warm.done[i]) return;
+      const g = byEx.get(m.exId) || { list: [], end: 0 };
+      g.list.push(warm.done[i]);
+      g.end = Math.max(g.end, warm.endAt[i]);
+      byEx.set(m.exId, g);
+    });
+    const ids = [];
+    for (const [exId, g] of [...byEx].sort((a, b) => a[1].end - b[1].end)) {
+      const ex = exById(exId), total = g.list.reduce((n, v) => n + v, 0);
+      const entry = { date: g.end, exId, name: ex.name, sets: g.list.length, reps: total, best: Math.max(...g.list), list: g.list,
+        dur: total + g.list.length * rt.prep };
+      entry.id = sessionId(entry);
+      history.unshift(entry);
+      ids.push(entry.id);
+    }
+    return ids;
+  }
+
   function finishWarmup() {
     stopTimer();
     stopFigure();
     warm.phase = 'done';
-    const total = W().MOVES.length;
+    const stretch = warm.kind === 'stretch';
+    const total = rt.moves.length;
     const n = warmDoneCount();
     const dur = Math.round((Date.now() - warm.startedAt) / 1000);
     let fresh = [], savedId = null;
-    warm.saved = n >= WARMUP_MIN;
+    warm.saved = n >= (stretch ? 1 : WARMUP_MIN);
     if (warm.saved) {
-      // reps = 0 : une ancienne version de l'app, qui ne connaît pas l'échauffement, le
-      // rattacherait au premier exercice ; ainsi elle ne gonfle aucun total ni record.
-      const entry = { date: Date.now(), exId: WARMUP.id, name: WARMUP.name, sets: n, reps: 0, best: 0, list: [], dur };
-      entry.id = savedId = sessionId(entry);
-      history.unshift(entry);
-      if (!store.set('tt.history', history)) toast('⚠ Échauffement NON enregistré : stockage plein. Exporte tes données !');
+      if (stretch) {
+        savedId = saveStretchRoutine()[0];
+      } else {
+        // reps = 0 : une ancienne version de l'app, qui ne connaît pas l'échauffement, le
+        // rattacherait au premier exercice ; ainsi elle ne gonfle aucun total ni record.
+        const entry = { date: Date.now(), exId: WARMUP.id, name: WARMUP.name, sets: n, reps: 0, best: 0, list: [], dur };
+        entry.id = savedId = sessionId(entry);
+        history.unshift(entry);
+      }
+      history.sort((x, y) => y.date - x.date); // plus récent en premier
+      if (!store.set('tt.history', history)) toast('⚠ Séance NON enregistrée : stockage plein. Exporte tes données !');
       fresh = checkBadges();
     }
 
-    el.warmRecapKicker.textContent = warm.saved ? 'Échauffement terminé' : 'Échauffement interrompu';
-    el.warmRecapMsg.textContent = warm.saved ? 'Te voilà prêt·e ! ♨️' : 'Pas enregistré';
+    el.warmRecapKicker.textContent = stretch ? (warm.saved ? 'Étirements terminés' : 'Étirements interrompus')
+      : (warm.saved ? 'Échauffement terminé' : 'Échauffement interrompu');
+    el.warmRecapMsg.textContent = warm.saved ? (stretch ? 'Bien relâché·e ! 🧘' : 'Te voilà prêt·e ! ♨️') : 'Pas enregistré';
     el.warmSumMoves.textContent = `${n} / ${total}`;
     el.warmSumTime.textContent = fmt(dur);
     el.warmBadgesWrap.hidden = !fresh.length;
     el.warmBadges.innerHTML = fresh.map(b => badgeHtml(b)).join('');
     el.warmStreak.textContent = warm.saved
-      ? `🔥 ${streakLabel(streak().count)} · l'échauffement seul n'entretient pas la flamme`
-      : `Il faut au moins ${WARMUP_MIN} mouvements menés au bout.`;
+      ? (stretch ? `🔥 ${streakLabel(streak().count)}` : `🔥 ${streakLabel(streak().count)} · l'échauffement seul n'entretient pas la flamme`)
+      : (stretch ? 'Il faut au moins un étirement mené au bout.' : `Il faut au moins ${WARMUP_MIN} mouvements menés au bout.`);
     if (warm.saved && S()) S().renderRecap(el.warmRecapSocial); else el.warmRecapSocial.innerHTML = '';
     el.warmRecapGame.innerHTML = '';
     G()?.renderRecap(el.warmRecapGame, savedId);
@@ -2156,11 +2359,22 @@
   }
 
   function renderWarmBanner() {
+    // Étirements guidés : fait aujourd'hui si un étirement a été enregistré aujourd'hui
+    const sm = stretchMoves();
+    el.stretchBanner.hidden = !sm;
+    if (sm) {
+      const stretchIds = new Set(STRETCH_ROUTINE.map(r => r[0]));
+      const today = history.some(h => stretchIds.has(h.exId) && dayStart(h.date) === dayStart(Date.now()));
+      const secs = sm.reduce((n, m) => n + m.sec + STRETCH_PREP, 0);
+      el.stretchBanner.classList.toggle('done', today);
+      el.stretchBannerInfo.textContent = `${sm.length} étirements · ${fmt(secs)} · un côté après l'autre, sans série à gérer`;
+      el.stretchBannerState.textContent = today ? '✓ fait aujourd\'hui' : 'Se détendre →';
+    }
     el.warmBanner.hidden = !W();
     if (!W()) return;
     const today = history.some(h => isWarmup(h) && dayStart(h.date) === dayStart(Date.now()));
     el.warmBanner.classList.toggle('done', today);
-    el.warmBannerInfo.textContent = `Facultatif · ${fmt(warmTotalSec())} · tout le corps avant ta séance`;
+    el.warmBannerInfo.textContent = `Facultatif · ${fmt(W().MOVES.reduce((n, m) => n + m.sec + W().PREP, 0))} · tout le corps avant ta séance`;
     el.warmBannerState.textContent = today ? '✓ fait aujourd\'hui' : 'S\'échauffer →';
   }
 
@@ -2327,40 +2541,43 @@
     renderGameHome();
     renderWarmBanner();
 
-    // Cartes exercice (avec leurs stats : les unités diffèrent d'un exercice à l'autre)
+    // Groupes repliables ; l'état choisi est mémorisé (par défaut : seule la Force est ouverte)
     el.exList.innerHTML = '';
-    let grid = null, group = null;
-    for (const e of exercises) {
-      if (e.group !== group) {
-        group = e.group;
-        const title = document.createElement('h2');
-        title.className = 'ex-group';
-        title.textContent = (GROUPS.find(g => g[0] === group) || [group, group])[1];
-        grid = document.createElement('div');
-        grid.className = 'ex-grid';
-        el.exList.append(title, grid);
-      }
-      const st = computeStats(e.id);
-      const last = st.last;
-      const n = v => (st.sessions ? fmtNum(e, v) : '–');
-      const b = document.createElement('button');
-      b.className = 'ex-card';
-      b.innerHTML =
-        `<div class="name">${escapeHtml(e.name)}</div>` +
-        `<div class="meta">${escapeHtml(cap(e.zone))}</div>` +
-        progressHtml(e, st) +
-        `<div class="meta">${escapeHtml(describe(e))}</div>` +
-        `<div class="last">${last ? `Dernière séance : <b>${escapeHtml(fmtVal(e, last.reps))}</b> · ${ago(last.date)}` : 'Pas encore de séance'}</div>` +
-        `<div class="mini">` +
-          `<div><b>${isTimed(e) ? n(st.total) : st.total.toLocaleString('fr-FR')}</b><span>${isTimed(e) ? `${e.held} au total` : 'au total'}</span></div>` +
-          `<div class="gold"><b>${n(st.bestSet)}</b><span>meilleure série</span></div>` +
-          `<div class="gold"><b>${n(st.bestSession)}</b><span>meilleure séance</span></div>` +
-          `<div><b>${st.sessions}</b><span>séances</span></div>` +
-        `</div>` +
-        exBadgesHtml(e, st) +
-        `<span class="cta">C'est parti →</span>`;
-      b.addEventListener('click', () => { location.hash = exHash(e.id); });
-      grid.appendChild(b);
+    const ui = store.get('tt.ui', {});
+    const closed = ui.groups || {};
+    for (const [gid, gname] of GROUPS) {
+      const list = exercises.filter(e => e.group === gid);
+      if (!list.length) continue;
+      const stats = list.map(e => computeStats(e.id));
+      const stars = list.reduce((n, e, i) => n + e.stars.filter(v => stats[i].total >= v).length, 0);
+      const sessions = stats.reduce((n, st) => n + st.sessions, 0);
+      const det = document.createElement('details');
+      det.className = 'ex-section';
+      det.dataset.group = gid;
+      det.open = gid in closed ? !closed[gid] : gid === 'force';
+      det.innerHTML = `<summary><h2 class="ex-group">${escapeHtml(gname)}</h2>` +
+        `<span class="sum">${plural(list.length, 'exercice')} · ★ ${stars} / ${list.length * 5} · ${plural(sessions, 'séance')}</span></summary>`;
+      const grid = document.createElement('div');
+      grid.className = 'ex-grid';
+      list.forEach((e, i) => {
+        const last = stats[i].last;
+        const b = document.createElement('button');
+        b.className = 'ex-card';
+        b.innerHTML =
+          `<div class="name">${escapeHtml(e.name)}</div>` +
+          `<div class="meta">${escapeHtml(cap(e.zone))}</div>` +
+          progressHtml(e, stats[i]) +
+          `<div class="last">${last ? `Dernière séance : <b>${escapeHtml(fmtVal(e, last.reps))}</b> · ${ago(last.date)}` : 'Pas encore de séance'}</div>`;
+        b.addEventListener('click', () => { location.hash = exHash(e.id); });
+        grid.appendChild(b);
+      });
+      det.appendChild(grid);
+      det.addEventListener('toggle', () => {
+        const cur = store.get('tt.ui', {}), g = cur.groups || {};
+        const isClosed = gid in g ? g[gid] : gid !== 'force';
+        if (isClosed !== !det.open) store.set('tt.ui', { ...cur, groups: { ...g, [gid]: !det.open } });
+      });
+      el.exList.appendChild(det);
     }
 
     // Badges : compteur (lien vers la page) + badges généraux gagnés dans le bandeau streak
@@ -2392,7 +2609,19 @@
   }
 
   function renderExProgress() {
-    el.exProgress.innerHTML = progressHtml(active(), computeStats(activeId));
+    const e = active(), st = computeStats(activeId);
+    el.exProgress.innerHTML = progressHtml(e, st);
+    el.exStats.innerHTML = statsHtml(e, st) + exBadgesHtml(e, st);
+  }
+
+  // Les 4 chiffres d'un exercice (page exercice)
+  function statsHtml(e, st) {
+    const n = v => (st.sessions ? fmtNum(e, v) : '–');
+    return `<div class="mini">` +
+      `<div><b>${isTimed(e) ? n(st.total) : st.total.toLocaleString('fr-FR')}</b><span>${isTimed(e) ? `${e.held} au total` : 'au total'}</span></div>` +
+      `<div class="gold"><b>${n(st.bestSet)}</b><span>meilleure série</span></div>` +
+      `<div class="gold"><b>${n(st.bestSession)}</b><span>meilleure séance</span></div>` +
+      `<div><b>${st.sessions}</b><span>séances</span></div></div>`;
   }
 
   // Badges gagnés de l'exercice (pastilles) + le prochain à décrocher
@@ -2748,6 +2977,7 @@
   $('sumBadgesLink').addEventListener('click', () => { location.hash = '#/badges'; });
   window.addEventListener('hashchange', route);
   el.warmBanner.addEventListener('click', () => { location.hash = WARM_HASH; });
+  el.stretchBanner.addEventListener('click', () => { location.hash = ROUTINE_HASH; });
   $('warmBack').addEventListener('click', () => { location.hash = '#/'; });
   $('warmDone').addEventListener('click', () => { location.hash = '#/'; });
   $('warmStart').addEventListener('click', startWarmup);

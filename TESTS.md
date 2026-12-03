@@ -150,3 +150,9 @@ Exécuté le 30/11/2026. Remplace l'attaque au tirage au sort décrite ci-dessus
 - 🧪 **Empires** : scores et publication avec un faux serveur Supabase.
 - ⏳ **Sur le vrai Supabase** : lecture des paliers et scores (`state->scores`), publication, badges visibles par un second compte.
 - ⏳ **À la main** : plaisir de jeu, difficulté ressentie, paliers renforcés (non simulés), lisibilité sur écran étroit.
+
+## 32 exercices, accueil en groupes, étirements guidés
+- ✅ **Accueil** (e2e `accueil-groupes`) : 4 groupes repliables (Force ouverte par défaut), choix mémorisé dans `tt.ui`, 32 cartes compactes, stats et badges sur la page de l'exercice.
+- ✅ **Démonstrations** (e2e `demos-nouveaux-exercices`, planche contact `capture-demos`) : 3 poses pour chacun des 18 nouveaux exercices.
+- ✅ **Étirements** : tenue unique qui s'arrête seule (`etirement-tenue-unique`), ancien réglage « libre » ramené à 1 série (`etirement-ancien-reglage-libre`), routine guidée = une séance par étirement mené au bout, comptée pour la série (`routine-etirements`).
+- ✅ **Badges** : 247 au total (237 sans le mode spatial), noms uniques (`badges-noms-uniques`).

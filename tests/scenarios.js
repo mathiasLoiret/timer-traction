@@ -170,9 +170,9 @@ module.exports = [
   {
     name: 'badges-jamais-active', hash: '#/',
     run: async ({ check, text, sleep }) => {
-      check(text('#badgeCount').endsWith('/ 124'), 'accueil');
+      check(text('#badgeCount').endsWith('/ 237'), 'accueil');
       location.hash = '#/badges'; await sleep(100);
-      check(text('#bgTotal') === '/ 124 débloqués', 'total inchangé : ' + text('#bgTotal'));
+      check(text('#bgTotal') === '/ 237 débloqués', 'total inchangé : ' + text('#bgTotal'));
       check(!text('#bgGroups').includes('Base stellaire'), 'pas de section');
       check(!text('#bgNext').includes('boss'), 'pas dans les prochains objectifs');
     },
@@ -182,7 +182,7 @@ module.exports = [
     run: async ({ check, text, stored }) => {
       const b = stored('tt.badges');
       check(!!b['boss-caillou'] && !!b['boss-rouille'] && !b['boss-ondine'], 'badges des planètes déjà conquises');
-      check(text('#bgTotal') === '/ 134 débloqués', 'total : ' + text('#bgTotal'));
+      check(text('#bgTotal') === '/ 247 débloqués', 'total : ' + text('#bgTotal'));
       check(text('#bgGroups').includes('Base stellaire'), 'section');
     },
   },
@@ -195,7 +195,7 @@ module.exports = [
   {
     name: 'badges-sans-jeu', hash: '#/badges', seed: base(), without: ['game.js'],
     run: async ({ check, text }) => {
-      check(text('#bgTotal') === '/ 124 débloqués', 'total : ' + text('#bgTotal'));
+      check(text('#bgTotal') === '/ 237 débloqués', 'total : ' + text('#bgTotal'));
       check(!text('#bgGroups').includes('Base stellaire'), 'pas de section');
     },
   },
@@ -243,5 +243,92 @@ module.exports = [
   {
     name: 'capture-conquete', shotOnly: true, height: 2300, hash: '#/base', seed: base(BIG),
     run: async () => {},
+  },
+  {
+    // Planche contact : la 3e position de chaque nouvelle démonstration (vérifier les poses à l'œil)
+    name: 'capture-demos', shotOnly: true, height: 2200, hash: '#/', seed: () => ({}),
+    run: async () => {
+      const ids = ['fentes', 'bulgare', 'climbers', 'superman', 'diamant', 'declinees', 'burpees', 'lateral', 'etir-cou', 'etir-pecs',
+        'etir-triceps', 'etir-poignets', 'etir-dos', 'etir-torsion', 'etir-quads', 'etir-mollets', 'etir-pigeon', 'etir-papillon'];
+      const F = window.TTFigures, D = window.TTDemos;
+      document.body.innerHTML = '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:6px;background:#111;color:#eee;font:11px sans-serif">' +
+        ids.map(id => D[id].steps.map((st, i) => `<div style="text-align:center">${F.svg(st.pose, { props: D[id].props })}${id} ${i + 1}</div>`).join('')).join('') + '</div>';
+    },
+  },
+  {
+    name: 'capture-accueil', shotOnly: true, height: 1100, hash: '#/', seed: () => ({}),
+    before: "localStorage.setItem('tt.ui', JSON.stringify({ groups: { force: false, stretch: false } }));",
+    run: async () => {},
+  },
+  {
+    name: 'badges-noms-uniques', hash: '#/badges', seed: () => ({}),
+    run: async ({ check, $$ }) => {
+      const names = $$('#bgGroups .badge b').map(b => b.textContent.trim());
+      const dup = names.filter((n, i) => names.indexOf(n) !== i);
+      check(names.length === 237, 'badges affichés : ' + names.length);
+      check(!dup.length, 'noms en double : ' + dup.join(', '));
+    },
+  },
+  {
+    name: 'accueil-groupes', hash: '#/', seed: () => ({}),
+    run: async ({ check, $, $$, text, click, sleep, stored }) => {
+      check($$('details.ex-section').length === 4, '4 groupes');
+      check($('details[data-group=force]').open && !$('details[data-group=floor]').open, 'Force ouvert, le reste replié');
+      check($$('.ex-card').length === 32, '32 exercices : ' + $$('.ex-card').length);
+      check(!$('.ex-card .mini') && !$('.ex-card .ex-badges'), 'cartes compactes');
+      click('details[data-group=floor] summary'); await sleep(100);
+      check($('details[data-group=floor]').open && stored('tt.ui').groups.floor === false, 'ouverture mémorisée');
+      click('details[data-group=force] summary'); await sleep(100);
+      check(stored('tt.ui').groups.force === true, 'repli mémorisé');
+      location.hash = '#/ex/pompes'; await sleep(100);
+      check(!!$('#exStats .mini') && text('#exStats').includes('meilleure série'), 'stats sur la page exercice');
+    },
+  },
+  {
+    name: 'demos-nouveaux-exercices', hash: '#/', seed: () => ({}),
+    run: async ({ check, $, sleep }) => {
+      const ids = ['fentes', 'bulgare', 'climbers', 'superman', 'diamant', 'declinees', 'burpees', 'lateral', 'etir-cou', 'etir-pecs',
+        'etir-triceps', 'etir-poignets', 'etir-dos', 'etir-torsion', 'etir-quads', 'etir-mollets', 'etir-pigeon', 'etir-papillon'];
+      for (const id of ids) {
+        location.hash = '#/ex/' + id; await sleep(60);
+        check(!$('#exDemo').hidden && !!$('#exDemo svg'), 'démonstration : ' + id);
+      }
+    },
+  },
+  {
+    name: 'etirement-tenue-unique', hash: '#/ex/etir-cou',
+    seed: () => ({ 'tt.exercises': [{ id: 'etir-cou', start: 1, inc: 0, sets: 2, rest: 1, prep: 1 }] }),
+    run: async ({ check, $, text, click, sleep, stored }) => {
+      check(text('body').includes('Série 1 / 2'), 'deux séries prévues : un côté chacun');
+      click('#mainBtn'); await sleep(3500);   // préparation, tenue, pause
+      click('#mainBtn'); await sleep(3500);   // deuxième côté : la séance s'arrête seule
+      const h = stored('tt.history') || [];
+      check(h.length === 1 && h[0].exId === 'etir-cou' && h[0].sets === 2, 'une séance de 2 séries enregistrée');
+      check(!$('#recap').hidden, 'récap affiché sans « Fin de l\'exercice »');
+    },
+  },
+  {
+    name: 'etirement-ancien-reglage-libre', hash: '#/ex/etir-epaules',
+    seed: () => ({ 'tt.exercises': [{ id: 'etir-epaules', start: 30, inc: 0, sets: 0, rest: 15, prep: 5 }] }),
+    run: async ({ check, text }) => {
+      check(text('body').includes('Série 1 / 1'), 'un ancien « libre » (0) redevient une tenue unique');
+    },
+  },
+  {
+    name: 'routine-etirements', hash: '#/',
+    seed: () => ({ 'tt.exercises': [{ id: 'etir-epaules', start: 1, inc: 0, sets: 1, rest: 15, prep: 5 }, { id: 'etir-triceps', start: 1, inc: 0, sets: 2, rest: 15, prep: 5 }] }),
+    run: async ({ check, $, $$, text, click, sleep, stored }) => {
+      check(!$('#stretchBanner').hidden, 'bandeau d\'accueil');
+      click('#stretchBanner'); await sleep(100);
+      check(location.hash === '#/etirements' && text('#warmTitle') === 'Étirements guidés', 'page de la routine');
+      check($$('#warmList li').length === 14, '14 étirements dans la liste : ' + $$('#warmList li').length);
+      click('#warmStart'); await sleep(14500);   // épaules (5 + 1 s), triceps 1er côté (5 + 1 s), 2e côté en préparation
+      click('#warmStop'); await sleep(100);
+      const h = stored('tt.history') || [];
+      check(h.length === 2 && h[0].exId === 'etir-triceps' && h[1].exId === 'etir-epaules', 'une séance par étirement : ' + h.map(x => x.exId));
+      check(h[0].sets === 1 && h[0].list[0] === 1, 'durée tenue enregistrée');
+      check(!$('#warmRecap').hidden && text('#warmRecapKicker') === 'Étirements terminés', 'récap');
+      check(text('#warmStreak').includes('🔥'), 'compte pour la série');
+    },
   },
 ];

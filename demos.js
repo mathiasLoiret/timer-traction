@@ -29,6 +29,10 @@
   // L-sit au sol : mains posées près des hanches ; k2 / f2 = seconde jambe
   const sit = (h, n, p, e, k, f, k2, f2) => side({ h, n, p, e, m: [90, 183], k, f, k2, f2 });
 
+  const CHAIR = FLOOR + '<path class="prop" d="M20 187V148M62 187V148M16 148H66"/>';
+  const CHAIR_LOW = '<path class="prop" d="M14 187V140M50 187V140M10 140H54"/>';
+  const WALL = FLOOR + '<path class="prop" d="M170 14V187"/>';
+
   window.TTDemos = {
     tractions: demo(BAR,
       step('Suspendu, bras tendus', pull(62, 71, 128, 66, [79, 48])),
@@ -99,5 +103,97 @@
       step('Genou arrière au sol', side({ h: [114, 68], n: [105, 89], p: [90, 134], e: [118, 114], m: [128, 142], k: [128, 146], f: [130, 184], k2: [80, 182], f2: [46, 180] })),
       step('Redresse le buste', side({ h: [90, 58], n: [90, 80], p: [90, 134], e: [104, 110], m: [124, 140], k: [128, 146], f: [130, 184], k2: [80, 182], f2: [46, 180] }), 'M62 104V68'),
       step('Avance le bassin', side({ h: [106, 66], n: [105, 88], p: [108, 142], e: [122, 118], m: [140, 143], k: [146, 147], f: [138, 184], k2: [80, 182], f2: [46, 180] }), 'M62 130H92')),
+
+    // ---------- Au sol, sans matériel ----------
+    fentes: demo(FLOOR,
+      step('Debout, pieds joints', side({ h: [102, 40], n: [100, 62], p: [98, 115], e: [108, 88], m: [113, 112], k: [102, 150], f: [100, 184], k2: [102, 150], f2: [100, 184] })),
+      step('Un grand pas en avant', side({ h: [102, 48], n: [100, 70], p: [98, 126], e: [106, 96], m: [112, 118], k: [130, 142], f: [136, 184], k2: [82, 166], f2: [58, 184] }), 'M120 100H160'),
+      step('Descends, genou arrière près du sol', side({ h: [100, 66], n: [98, 88], p: [96, 142], e: [104, 112], m: [112, 134], k: [132, 144], f: [136, 184], k2: [70, 178], f2: [42, 170] }), 'M60 120V160')),
+
+    bulgare: demo(CHAIR,
+      step('Pied arrière sur la chaise', side({ h: [102, 40], n: [100, 62], p: [98, 115], e: [108, 88], m: [113, 112], k: [116, 150], f: [122, 184], k2: [78, 130], f2: [56, 142] })),
+      step('Plie la jambe avant', side({ h: [104, 60], n: [100, 82], p: [98, 135], e: [108, 106], m: [114, 128], k: [124, 150], f: [126, 184], k2: [78, 142], f2: [56, 142] }), 'M140 100V140'),
+      step('Cuisse avant à l\'horizontale', side({ h: [104, 76], n: [99, 98], p: [96, 150], e: [108, 120], m: [118, 138], k: [132, 152], f: [132, 184], k2: [74, 162], f2: [56, 142] }), 'M146 120V158')),
+
+    climbers: demo(FLOOR,
+      step('Position de pompe', side({ h: [162, 105], n: [142, 117], p: [92, 150], e: [144, 150], m: [146, 184], k: [62, 166], f: [32, 182], k2: [62, 166], f2: [32, 182] })),
+      step('Un genou vers la poitrine', side({ h: [162, 105], n: [142, 117], p: [94, 148], e: [144, 150], m: [146, 184], k: [62, 166], f: [32, 182], k2: [120, 156], f2: [104, 170] }), 'M80 140L110 150'),
+      step('Change de jambe, vite', side({ h: [162, 105], n: [142, 117], p: [94, 148], e: [144, 150], m: [146, 184], k: [120, 156], f: [104, 170], k2: [62, 166], f2: [32, 182] }), 'M80 140L110 150')),
+
+    superman: demo(FLOOR,
+      step('À plat ventre, bras devant', side({ h: [160, 172], n: [140, 176], p: [96, 178], e: [162, 177], m: [184, 178], k: [56, 178], f: [24, 178] })),
+      step('Décolle bras et jambes', side({ h: [162, 160], n: [140, 168], p: [96, 178], e: [164, 160], m: [186, 150], k: [56, 168], f: [24, 158] }), 'M30 150V130'),
+      step('Serre les fessiers, tiens', side({ h: [164, 148], n: [142, 162], p: [96, 176], e: [166, 146], m: [188, 132], k: [56, 160], f: [22, 142] }), 'M30 130V108')),
+
+    diamant: demo(FLOOR + '<path class="prop" d="M141 189l6-6 6 6-6 6z"/>',
+      step('Mains en losange sous la poitrine', side({ h: [162, 105], n: [142, 117], p: [92, 150], e: [144, 150], m: [146, 184], k: [62, 166], f: [32, 182] })),
+      step('Descends, coudes près du corps', side({ h: [164, 128], n: [142, 138], p: [92, 160], e: [122, 156], m: [146, 184], k: [62, 171], f: [32, 182] }), 'M182 112V148'),
+      step('Poitrine sur les mains', side({ h: [166, 154], n: [143, 163], p: [92, 172], e: [116, 148], m: [146, 184], k: [62, 177], f: [32, 182] }), 'M187 130V166')),
+
+    declinees: demo(FLOOR + CHAIR_LOW,
+      step('Pieds sur la chaise, bras tendus', side({ h: [162, 110], n: [142, 120], p: [92, 128], e: [144, 152], m: [146, 184], k: [66, 133], f: [40, 138] })),
+      step('Descends, corps droit', side({ h: [164, 134], n: [142, 142], p: [92, 134], e: [124, 162], m: [146, 184], k: [66, 136], f: [40, 138] }), 'M184 112V150'),
+      step('Poitrine près du sol', side({ h: [166, 158], n: [143, 164], p: [92, 142], e: [118, 168], m: [146, 184], k: [66, 140], f: [40, 138] }), 'M188 130V168')),
+
+    burpees: demo(FLOOR,
+      step('Accroupi, mains au sol', side({ h: [116, 100], n: [104, 112], p: [84, 150], e: [120, 150], m: [128, 184], k: [112, 160], f: [96, 184] })),
+      step('Jambes en arrière, en planche', side({ h: [162, 105], n: [142, 117], p: [92, 150], e: [144, 150], m: [146, 184], k: [62, 166], f: [32, 182] }), 'M100 164L60 172'),
+      step('Saute, bras en l\'air', side({ h: [102, 28], n: [100, 50], p: [98, 104], e: [110, 30], m: [112, 8], k: [102, 138], f: [100, 164] }), 'M60 160V120')),
+
+    lateral: demo(FLOOR,
+      step('Sur le côté, coude sous l\'épaule', side({ h: [46, 130], n: [52, 152], p: [100, 178], e: [52, 178], m: [74, 180], k: [130, 179], f: [160, 180] })),
+      step('Soulève les hanches', side({ h: [46, 128], n: [52, 150], p: [100, 170], e: [52, 178], m: [74, 180], k: [130, 177], f: [160, 180] }), 'M100 160V136'),
+      step('Corps en ligne, tiens', side({ h: [46, 126], n: [52, 148], p: [102, 164], e: [52, 178], m: [74, 180], k: [132, 172], f: [162, 180] }))),
+
+    // ---------- Étirements ----------
+    'etir-cou': demo(FLOOR,
+      step('Debout, épaules basses', front({ h: [100, 40], n: [100, 62], p: [100, 115], s: [86, 66], e: [78, 92], m: [84, 116], q: [92, 115], k: [93, 150], f: [93, 184] })),
+      step('Incline l\'oreille vers l\'épaule', front({ h: [88, 45], n: [99, 62], p: [100, 115], s: [86, 68], e: [78, 94], m: [84, 118], q: [92, 115], k: [93, 150], f: [93, 184] }), 'M122 36Q112 28 96 30'),
+      step('La main accompagne doucement', front({ h: [82, 50], n: [98, 62], p: [100, 115], s: [86, 68], e: [66, 62], m: [80, 40], q: [92, 115], k: [93, 150], f: [93, 184] }), 'M124 40Q114 32 96 34')),
+
+    'etir-pecs': demo(WALL,
+      step('Avant-bras contre le mur', side({ h: [104, 40], n: [102, 62], p: [98, 115], e: [150, 62], m: [162, 38], k: [102, 150], f: [100, 184], k2: [102, 150], f2: [100, 184] })),
+      step('Un pas en avant', side({ h: [112, 42], n: [108, 64], p: [96, 116], e: [152, 62], m: [162, 38], k: [112, 150], f: [120, 184], k2: [84, 152], f2: [66, 184] }), 'M80 120H110'),
+      step('Tourne le buste à l\'opposé', side({ h: [96, 44], n: [102, 64], p: [96, 116], e: [152, 62], m: [162, 38], k: [112, 150], f: [120, 184], k2: [84, 152], f2: [66, 184] }), 'M110 70Q90 60 80 80')),
+
+    'etir-triceps': demo(FLOOR,
+      step('Mains sur les épaules', front({ h: [100, 40], n: [100, 62], p: [100, 115], s: [86, 66], e: [70, 82], m: [88, 64], q: [92, 115], k: [93, 150], f: [93, 184] })),
+      step('Coudes vers le plafond', front({ h: [100, 40], n: [100, 62], p: [100, 115], s: [86, 66], e: [78, 30], m: [92, 48], q: [92, 115], k: [93, 150], f: [93, 184] }), 'M70 56V22'),
+      step('Main derrière la nuque, tiens', front({ h: [100, 40], n: [100, 62], p: [100, 115], s: [86, 66], e: [80, 22], m: [96, 52], q: [92, 115], k: [93, 150], f: [93, 184] }))),
+
+    'etir-poignets': demo(FLOOR,
+      step('À quatre pattes, mains sous les épaules', side({ h: [150, 108], n: [132, 120], p: [84, 128], e: [134, 152], m: [138, 184], k: [84, 172], f: [48, 184] })),
+      step('Recule doucement les hanches', side({ h: [142, 112], n: [126, 124], p: [66, 140], e: [130, 154], m: [138, 184], k: [72, 176], f: [40, 184] }), 'M96 110L66 120'),
+      step('Fesses vers les talons', side({ h: [138, 118], n: [122, 128], p: [52, 152], e: [128, 156], m: [138, 184], k: [66, 178], f: [34, 184] }))),
+
+    'etir-dos': demo(FLOOR,
+      step('À genoux, fesses sur les talons', side({ h: [80, 70], n: [78, 92], p: [70, 160], e: [90, 122], m: [108, 150], k: [112, 178], f: [56, 182] })),
+      step('Allonge les bras devant', side({ h: [130, 116], n: [110, 118], p: [68, 160], e: [136, 148], m: [162, 174], k: [112, 178], f: [56, 182] }), 'M120 100L170 130'),
+      step('Le front vers le sol, respire', side({ h: [148, 160], n: [124, 148], p: [66, 162], e: [154, 172], m: [182, 182], k: [112, 178], f: [56, 182] }))),
+
+    'etir-torsion': demo(FLOOR,
+      step('Sur le dos, genoux pliés', side({ h: [38, 170], n: [62, 176], p: [112, 177], e: [86, 182], m: [110, 183], k: [142, 140], f: [154, 184] })),
+      step('Laisse tomber les genoux sur le côté', side({ h: [38, 170], n: [62, 176], p: [112, 177], e: [86, 182], m: [110, 183], k: [134, 154], f: [152, 178] }), 'M150 124Q166 140 162 162'),
+      step('Épaules au sol, regard opposé', side({ h: [38, 172], n: [62, 177], p: [112, 177], e: [86, 182], m: [110, 183], k: [124, 170], f: [150, 180] }))),
+
+    'etir-quads': demo(FLOOR,
+      step('Debout, bien droit·e', side({ h: [102, 40], n: [100, 62], p: [98, 115], e: [108, 88], m: [113, 112], k: [102, 150], f: [100, 184], k2: [102, 150], f2: [100, 184] })),
+      step('Plie un genou, talon vers les fesses', side({ h: [102, 40], n: [100, 62], p: [98, 115], e: [94, 92], m: [82, 126], k: [98, 152], f: [80, 162], k2: [102, 150], f2: [100, 184] }), 'M110 170Q92 176 80 164'),
+      step('Attrape le pied, tiens', side({ h: [102, 40], n: [100, 62], p: [98, 115], e: [90, 98], m: [70, 132], k: [96, 154], f: [68, 134], k2: [102, 150], f2: [100, 184] }))),
+
+    'etir-mollets': demo(WALL,
+      step('Mains contre le mur', side({ h: [126, 40], n: [122, 62], p: [114, 116], e: [142, 82], m: [164, 92], k: [120, 150], f: [122, 184], k2: [118, 150], f2: [116, 184] })),
+      step('Une jambe en arrière', side({ h: [130, 44], n: [126, 66], p: [110, 120], e: [144, 82], m: [164, 92], k: [122, 150], f: [124, 184], k2: [94, 152], f2: [76, 184] }), 'M100 176H64'),
+      step('Talon au sol, avance le buste', side({ h: [142, 54], n: [134, 74], p: [104, 126], e: [150, 84], m: [166, 92], k: [130, 152], f: [128, 184], k2: [78, 156], f2: [48, 184] }))),
+
+    'etir-pigeon': demo(FLOOR,
+      step('À quatre pattes', side({ h: [150, 108], n: [132, 120], p: [88, 138], e: [134, 152], m: [140, 184], k: [112, 166], f: [96, 178], k2: [56, 176], f2: [26, 182] })),
+      step('Genou plié devant, jambe arrière tendue', side({ h: [112, 76], n: [104, 98], p: [90, 152], e: [118, 128], m: [128, 170], k: [128, 170], f: [98, 178], k2: [56, 176], f2: [26, 182] }), 'M60 130L40 160'),
+      step('Penche le buste vers l\'avant', side({ h: [152, 150], n: [132, 138], p: [90, 156], e: [152, 166], m: [178, 178], k: [128, 170], f: [98, 178], k2: [56, 176], f2: [26, 182] }))),
+
+    'etir-papillon': demo(FLOOR,
+      step('Assis, plantes de pieds jointes', front({ h: [100, 92], n: [100, 112], p: [100, 172], s: [86, 116], e: [80, 142], m: [86, 170], q: [92, 172], k: [58, 166], f: [94, 182] })),
+      step('Laisse tomber les genoux', front({ h: [100, 92], n: [100, 112], p: [100, 172], s: [86, 116], e: [80, 142], m: [86, 170], q: [92, 172], k: [50, 178], f: [94, 182] }), 'M36 150V176'),
+      step('Penche-toi, dos long', front({ h: [100, 120], n: [100, 134], p: [100, 172], s: [86, 140], e: [78, 160], m: [68, 176], q: [92, 172], k: [50, 178], f: [94, 182] }), 'M100 100V124')),
   };
 })();
