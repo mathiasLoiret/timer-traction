@@ -239,7 +239,7 @@ Si un format change, rester rétrocompatible avec les données déjà enregistr�
 
 ## Design
 - Thème **sombre uniquement** (ambiance salle de sport). Couleurs via les variables `:root` : `--go` vert = action/effort, `--rest` orange = récup, `--danger` rouge = 10 dernières s de récup et bouton « Je n'ai pas réussi » (`.btn-fail`), `--blue` = préparation, `--gold` = records/badges.
-- Icône d'onglet : SVG inline en data URI dans `<link rel="icon">` (chrono à anneau vert sur fond `--bg`, bouton doré) — pas de fichier séparé.
+- Icône : `icon.svg` (chrono à anneau vert, haltère dorée, fond `--bg`) = favicon ; `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` (180 px) en sont des exports PNG faits une fois avec Chrome headless (à refaire si le dessin change) ; `manifest.webmanifest` + `theme-color` dans le `<head>` de `index.html`.
 - Titres et chiffres en `--display` (Barlow Condensed), chiffres en `tabular-nums`.
 - Un seul gros élément par état (nombre GO ou anneau SVG), action principale en gros bouton.
 - Page Amis : réutiliser les cartes, variables de couleur et `--display` existants ; podium du top 3 en `--gold`, ma ligne mise en évidence.
