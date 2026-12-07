@@ -262,6 +262,18 @@
   .hist-session th:nth-child(2) { width: 4.6em; }
   .hist-session th:nth-child(3) { width: 34%; }
   .hist-session td:nth-child(2) { color: var(--muted); }
+  .hist-older { margin-top: 12px; }
+  .hist-older > summary {
+    list-style: none; cursor: pointer; width: fit-content; margin: 0 auto 12px;
+    display: flex; align-items: center; gap: 8px; padding: 8px 18px;
+    background: var(--card-2); border: 1px solid var(--border); border-radius: 99px;
+    color: var(--muted); font-weight: 600; font-size: .9rem; transition: border-color .15s, color .15s;
+  }
+  .hist-older > summary::-webkit-details-marker { display: none; }
+  .hist-older > summary::before { content: '▸'; transition: transform .15s; }
+  .hist-older[open] > summary::before { transform: rotate(90deg); }
+  .hist-older > summary:hover { border-color: var(--go); color: var(--text); }
+  .hist-older > summary:focus-visible { outline: 2px solid var(--go); outline-offset: 2px; }
   .hist-more { color: var(--muted); font-size: .85rem; margin: 10px 0 0; text-align: center; }
   .empty { color: var(--muted); font-size: .92rem; margin: 0; }
 
@@ -2814,7 +2826,7 @@
     const groups = groupSessions(all);
     const hm = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     const ws = S() ? buildWorkouts() : null; // mêmes groupes, dans le même ordre
-    const cards = groups.slice(0, HIST_SESSIONS).map((g, gi) => {
+    const cardList = groups.slice(0, HIST_SESSIONS).map((g, gi) => {
       const items = g.items.slice().reverse(); // ordre chronologique dans la session
       const diff = Math.round((dayStart(Date.now()) - dayStart(g.end)) / 864e5);
       const date = new Date(g.end).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -2839,10 +2851,21 @@
         `${ws ? `<span class="hist-actions">${S().workoutActions(ws[gi])}</span>` : ''}</div>` +
         `<table><thead><tr><th></th><th>Début</th><th>Exercice</th><th class="num">Séries</th><th class="num">Total</th><th class="num">Max</th><th class="num">Durée</th></tr></thead>` +
         `<tbody>${rows}</tbody></table></div>`;
-    }).join('');
+    });
+    // Seul le dernier entraînement est visible ; les autres sont repliés (état mémorisé dans tt.ui)
+    const older = cardList.slice(1);
+    const olderHtml = older.length
+      ? `<details class="hist-older"${store.get('tt.ui', {}).histOpen ? ' open' : ''}>` +
+        `<summary>${plural(older.length, 'session')} plus ancienne${older.length > 1 ? 's' : ''}</summary>` +
+        `<div class="hist-sessions">${older.join('')}</div></details>` : '';
     const more = groups.length > HIST_SESSIONS
-      ? `<p class="hist-more">+ ${plural(groups.length - HIST_SESSIONS, 'session')} plus ancienne${groups.length - HIST_SESSIONS > 1 ? 's' : ''}</p>` : '';
-    el.history.innerHTML = `<div class="hist-sessions">${cards}</div>${more}`;
+      ? `<p class="hist-more">… et ${plural(groups.length - HIST_SESSIONS, 'session')} encore plus ancienne${groups.length - HIST_SESSIONS > 1 ? 's' : ''}, non affichée${groups.length - HIST_SESSIONS > 1 ? 's' : ''}</p>` : '';
+    el.history.innerHTML = `<div class="hist-sessions">${cardList[0]}</div>${olderHtml}${more}`;
+    const det = el.history.querySelector('.hist-older');
+    if (det) det.addEventListener('toggle', () => {
+      const cur = store.get('tt.ui', {});
+      if (!!cur.histOpen !== det.open) store.set('tt.ui', { ...cur, histOpen: det.open });
+    });
   }
 
   // ---------- Célébrations : toast + confettis ----------

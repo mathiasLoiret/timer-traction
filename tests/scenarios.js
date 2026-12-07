@@ -168,6 +168,19 @@ module.exports = [
     },
   },
   {
+    name: 'historique-replie', hash: '#/', seed: base(),
+    run: async ({ check, $, text, sleep, stored }) => {
+      const det = $('#history details.hist-older');
+      check(!!det && !det.open, 'sessions plus anciennes repliées');
+      check(document.querySelectorAll('#history > .hist-sessions > .hist-session').length === 1, 'un seul entraînement visible');
+      check(text('#history .hist-older summary') === '7 sessions plus anciennes', 'résumé : ' + text('#history .hist-older summary'));
+      det.open = true; await sleep(100);
+      check(stored('tt.ui').histOpen === true, 'ouverture mémorisée');
+      location.hash = '#/badges'; await sleep(100); location.hash = '#/'; await sleep(100);
+      check($('#history details.hist-older').open, 'reste ouvert après un nouveau rendu');
+    },
+  },
+  {
     name: 'badges-jamais-active', hash: '#/',
     run: async ({ check, text, sleep }) => {
       check(text('#badgeCount').endsWith('/ 237'), 'accueil');
@@ -258,6 +271,11 @@ module.exports = [
   {
     name: 'capture-accueil', shotOnly: true, height: 1100, hash: '#/', seed: () => ({}),
     before: "localStorage.setItem('tt.ui', JSON.stringify({ groups: { force: false, stretch: false } }));",
+    run: async () => {},
+  },
+  {
+    name: 'capture-historique', shotOnly: true, height: 1500, hash: '#/', seed: base(),
+    before: "localStorage.setItem('tt.ui', JSON.stringify({ groups: { force: true } }));",
     run: async () => {},
   },
   {
