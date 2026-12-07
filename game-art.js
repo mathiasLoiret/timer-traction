@@ -43,21 +43,23 @@
   };
   const shipAt = (type, x, y, scale = 1, cls = '') =>
     `<g transform="translate(${x} ${y}) scale(${scale})"><g class="${cls}">${SHIPS[type].body()}</g></g>`;
-  const ship = type => `<svg class="g-ship" viewBox="-85 -45 170 90" aria-hidden="true">${shipAt(type, 0, 0)}</svg>`;
+  const ship = type => `<svg class="g-ship" viewBox="-85 -45 170 90" aria-hidden="true">${shipAt(type, 0, 0, 1, 'g-float f1')}</svg>`;
 
   // ---------- Planètes ----------
   const COLORS = ['#8d99ae', '#c58f5c', '#5fa8d3', '#6cbf84', '#d1695a', '#9d7bd8', '#d9b44a', '#4fc4c4', '#b8546f', '#7d6bff'];
   function planetShape(i, r) {
     const c = COLORS[i % COLORS.length];
     let s = `<circle r="${r}" fill="${c}"/>`;
-    // Reliefs : bandes ou cratères selon la planète
+    // Reliefs : bandes (qui oscillent) ou cratères (qui tournent) selon la planète
     if (i % 2) {
-      s += `<path d="M${-r * .94} ${-r * .34}Q0 ${-r * .08} ${r * .94} ${-r * .34}M${-r * .97} ${r * .24}Q0 ${r * .56} ${r * .97} ${r * .24}" ` +
-        `fill="none" stroke="#000" stroke-opacity=".2" stroke-width="${r * .16}"/>`;
+      s += `<g class="g-sway"><circle r="${r}" fill="none"/><path d="M${-r * .94} ${-r * .34}Q0 ${-r * .08} ${r * .94} ${-r * .34}M${-r * .97} ${r * .24}Q0 ${r * .56} ${r * .97} ${r * .24}" ` +
+        `fill="none" stroke="#000" stroke-opacity=".2" stroke-width="${r * .16}"/></g>`;
     } else {
+      s += `<g class="g-spin"><circle r="${r}" fill="none"/>`;
       for (const [x, y, k] of [[-.36, -.3, .22], [.28, .16, .3], [-.12, .52, .14]]) {
         s += `<circle cx="${x * r}" cy="${y * r}" r="${k * r}" fill="#000" fill-opacity=".2"/>`;
       }
+      s += '</g>';
     }
     s += `<path d="M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${r * .55} ${r} 0 0 0 0 ${-r}Z" fill="#000" fill-opacity=".28"/>`;
     if (i % 3 === 2 || i === 9) {
@@ -69,8 +71,13 @@
   const planet = i => `<svg class="g-planet" viewBox="-66 -66 132 132" aria-hidden="true">${planetShape(i, 40)}</svg>`;
 
   // ---------- Base au sol ----------
-  const STARS = Array.from({ length: 60 }, (_, i) =>
-    `<circle cx="${(i * 137.5) % 800}" cy="${(i * 61.8) % 220}" r="${i % 7 ? .9 : 1.7}" fill="#eef1f7" opacity="${.25 + (i % 5) * .12}"/>`).join('');
+  // Trois groupes d'étoiles qui scintillent à des rythmes différents
+  const star = i => `<circle cx="${(i * 137.5) % 800}" cy="${(i * 61.8) % 220}" r="${i % 7 ? .9 : 1.7}" fill="#eef1f7" opacity="${.25 + (i % 5) * .12}"/>`;
+  const STARS = [0, 1, 2].map(g =>
+    `<g class="g-twinkle tw${g}">${Array.from({ length: 20 }, (_, k) => star(k * 3 + g)).join('')}</g>`).join('') +
+    // Étoile filante rare + planète lointaine qui dérive
+    '<g transform="translate(130 22)"><g class="g-shoot"><path d="M0 0L-46 -16" stroke="#eef1f7" stroke-width="1.6" stroke-linecap="round"/></g></g>' +
+    '<g transform="translate(655 30)" opacity=".5"><g class="g-drift"><g transform="scale(.3)">' + planetShape(5, 40) + '</g></g></g>';
   const GROUND = 262;
   const plot = (x, label) =>
     `<rect x="${x - 55}" y="${GROUND - 30}" width="110" height="30" rx="6" fill="none" stroke="var(--faint)" stroke-dasharray="6 6"/>` +
@@ -84,21 +91,44 @@
       `<circle cx="${x}" cy="${GROUND - h}" r="${9 + l}" fill="none" stroke="var(--rest)" stroke-width="4"/>` +
       `<rect x="${x - 18}" y="${GROUND - 20}" width="36" height="20" fill="#6d7891"/>`;
     for (let i = 0; i < l - 1; i++) s += `<path d="M${x + 36 + i * 9} ${GROUND}l7 -11l7 11z" fill="var(--rest)" opacity=".8"/>`;
+    const r = 9 + l, cy = GROUND - h;
+    // Rotor, fumée et étincelles (plus il y en a, plus la mine est haute)
+    s += `<g class="g-rotor"><path d="M${x - r} ${cy}H${x + r}M${x} ${cy - r}V${cy + r}" stroke="var(--rest)" stroke-width="2.5"/></g>`;
+    for (let i = 0; i < Math.min(3, 1 + Math.floor(l / 2)); i++) {
+      s += `<circle class="g-smoke" style="animation-delay:${-i * 1.4}s" cx="${x + 2 + i * 4}" cy="${cy - r - 4}" r="${4 + i}" fill="#aab4c8"/>`;
+    }
+    for (let i = 0; i < Math.min(3, l); i++) {
+      s += `<rect class="g-spark" style="animation-delay:${-i * .55}s" x="${x + 16 + i * 6}" y="${GROUND - 20}" width="3" height="3" fill="var(--gold)"/>`;
+    }
     return s;
   }
   function centrale(x, l) {
     let s = '';
+    const tops = [];
     const towers = Math.min(3, 1 + Math.floor(l / 2));
     for (let i = 0; i < towers; i++) {
       const tx = x - (towers - 1) * 23 + i * 46, h = 36 + l * 9 - (i % 2) * 8;
       s += `<path d="M${tx - 20} ${GROUND}Q${tx - 8} ${GROUND - h * .6} ${tx - 14} ${GROUND - h}H${tx + 14}Q${tx + 8} ${GROUND - h * .6} ${tx + 20} ${GROUND}Z" fill="#8691ab"/>` +
         `<ellipse class="g-lamp" cx="${tx}" cy="${GROUND - h}" rx="14" ry="4" fill="var(--blue)"/>`;
+      tops.push([tx, GROUND - h]);
+    }
+    // Arcs électriques entre les tours (une seule : petite décharge au sommet)
+    if (tops.length > 1) {
+      for (let i = 0; i < tops.length - 1; i++) {
+        const [ax, ay] = tops[i], [bx, by] = tops[i + 1], mx = (ax + bx) / 2;
+        s += `<path class="g-arc" d="M${ax + 14} ${ay - 2}L${mx - 6} ${(ay + by) / 2 - 12}L${mx + 4} ${(ay + by) / 2 - 3}L${bx - 14} ${by - 2}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>`;
+      }
+    } else {
+      s += `<rect class="g-spark" x="${tops[0][0] - 1}" y="${tops[0][1] - 10}" width="3" height="3" fill="var(--blue)"/>`;
     }
     return s + lamps(x - (l - 1) * 6, GROUND - 12, l, 'var(--blue)');
   }
   function labo(x, l) {
     const r = 24 + l * 7;
-    return `<path d="M${x - r} ${GROUND}A${r} ${r} 0 0 1 ${x + r} ${GROUND}Z" fill="rgba(91,140,255,.25)" stroke="var(--blue)" stroke-width="3"/>` +
+    const by = GROUND - r - 12 - l * 5;
+    return `<path class="g-dome" d="M${x - r} ${GROUND}A${r} ${r} 0 0 1 ${x + r} ${GROUND}Z" fill="rgba(91,140,255,.25)" stroke="var(--blue)" stroke-width="3"/>` +
+      `<circle class="g-ring" cx="${x}" cy="${by}" r="4" fill="none" stroke="var(--go)" stroke-width="1.5"/>` +
+      `<circle class="g-ring r2" cx="${x}" cy="${by}" r="4" fill="none" stroke="var(--go)" stroke-width="1.5"/>` +
       `<path d="M${x} ${GROUND - r}V${GROUND - r - 10 - l * 5}" stroke="#aab4c8" stroke-width="3"/>` +
       `<circle class="g-lamp" cx="${x}" cy="${GROUND - r - 12 - l * 5}" r="${3 + l * .6}" fill="var(--go)"/>` +
       lamps(x - (l - 1) * 6, GROUND - 12, l, 'var(--go)');
@@ -107,9 +137,17 @@
     const w = 80 + l * 16, h = 30 + l * 12;
     return `<path d="M${x - w / 2} ${GROUND}V${GROUND - h}Q${x} ${GROUND - h - 28} ${x + w / 2} ${GROUND - h}V${GROUND}Z" fill="#59647d"/>` +
       `<rect x="${x - w * .32}" y="${GROUND - h * .72}" width="${w * .64}" height="${h * .72}" fill="#0a0d13"/>` +
-      shipAt(l >= 5 ? 'amiral' : l >= 3 ? 'croiseur' : l >= 2 ? 'corvette' : 'chasseur', x, GROUND - h * .34, Math.min(.75, w * .5 / 150 + .12)) +
+      shipAt(l >= 5 ? 'amiral' : l >= 3 ? 'croiseur' : l >= 2 ? 'corvette' : 'chasseur', x, GROUND - h * .34, Math.min(.75, w * .5 / 150 + .12), 'g-float f1') +
+      `<circle class="g-weld" cx="${x + w * .24}" cy="${GROUND - h * .3}" r="3.5" fill="#fff"/>` +
+      `<rect class="g-spark" x="${x + w * .24}" y="${GROUND - h * .3}" width="3" height="3" fill="var(--gold)"/>` +
       lamps(x - (l - 1) * 6, GROUND - h - 4, l, 'var(--gold)');
   }
+  // Navette au sol entre le premier et le dernier bâtiment construits
+  const rover = (xa, xb) =>
+    `<g class="g-rover" style="--dx:${xb - xa}px"><g transform="translate(${xa} ${GROUND + 14})">` +
+    '<rect x="-9" y="-7" width="18" height="7" rx="2" fill="#aab4c8"/><rect x="2" y="-11" width="7" height="5" rx="1" fill="var(--blue)"/>' +
+    '<circle cx="-5" cy="1" r="2.5" fill="#59647d"/><circle cx="5" cy="1" r="2.5" fill="#59647d"/>' +
+    '<circle class="g-lamp" cx="9" cy="-4" r="1.5" fill="var(--rest)"/></g></g>';
   const BUILD = [['mine', 95, mine, 'MINE'], ['centrale', 285, centrale, 'CENTRALE'], ['labo', 480, labo, 'LABO'], ['chantier', 685, chantier, 'CHANTIER']];
 
   // Flotte en orbite : les plus gros devant, nombre dessiné limité (le compte exact est au hangar)
@@ -119,13 +157,26 @@
     porteur: [[300, 72, .55], [500, 62, .5]], bombardier: [[765, 130, .55], [235, 46, .45]],
     ravitailleur: [[400, 118, .5], [45, 150, .45]] };
 
-  function base(levels, fleet) {
+  // fx : réaction ponctuelle { building: id } ou { ship: type } (rendu qui suit une construction)
+  function base(levels, fleet, fx = {}) {
     let s = STARS;
     for (const [type, slots] of Object.entries(SLOTS)) {
-      slots.slice(0, fleet[type] || 0).forEach(([x, y, k], i) => { s += shipAt(type, x, y, k, `g-float f${i % 3}`); });
+      slots.slice(0, fleet[type] || 0).forEach(([x, y, k], i) => {
+        const one = `<g class="g-patrol p${i % 3}">${shipAt(type, x, y, k, `g-float f${i % 3}`)}</g>`;
+        // Le dernier vaisseau construit décolle du chantier
+        s += fx.ship === type && i === fleet[type] - 1
+          ? `<g class="g-launch" style="--fx:${685 - x}px;--fy:${GROUND - 40 - y}px">${one}</g>` : one;
+      });
     }
     s += `<path d="M0 ${GROUND}Q400 ${GROUND - 14} 800 ${GROUND}V300H0Z" fill="#1a2030"/><path d="M0 ${GROUND}H800" stroke="#252d3d" stroke-width="2"/>`;
-    for (const [id, x, draw, label] of BUILD) s += levels[id] ? draw(x, levels[id]) : plot(x, label);
+    for (const [id, x, draw, label] of BUILD) {
+      if (!levels[id]) { s += plot(x, label); continue; }
+      s += fx.building === id
+        ? `<g class="g-pop">${draw(x, levels[id])}</g><circle class="g-shock" cx="${x}" cy="${GROUND - 30}" r="30" fill="none" stroke="var(--gold)" stroke-width="3"/>`
+        : draw(x, levels[id]);
+    }
+    const built = BUILD.filter(b => levels[b[0]]);
+    if (built.length > 1) s += rover(built[0][1], built[built.length - 1][1]);
     return `<svg class="g-scene" viewBox="0 0 800 300" role="img" aria-label="Ta base stellaire et ta flotte">${s}</svg>`;
   }
 

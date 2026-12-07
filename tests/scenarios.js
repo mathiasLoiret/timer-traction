@@ -53,6 +53,24 @@ const social = { seed: base({ planets: { caillou: 1 }, scores: { caillou: 5 } })
 
 module.exports = [
   {
+    name: 'base-vivante', hash: '#/base',
+    seed: base({ buildings: { mine: [1], centrale: [1, 1, 1], labo: [1], chantier: [1] } }).replace(/exId: 'lsit', name: 'L-sit hang'/, "exId: 'tractions', name: 'Tractions'"),
+    run: async ({ check, $, $$, click }) => {
+      check($$('.g-scene .g-twinkle').length === 3, 'étoiles qui scintillent');
+      check(!!$('.g-scene .g-shoot') && !!$('.g-scene .g-drift'), 'étoile filante et planète lointaine');
+      check($$('.g-scene .g-patrol').length === 3, 'chasseurs en patrouille');
+      check(!!$('.g-scene .g-rotor') && !!$('.g-scene .g-smoke'), 'mine : rotor et fumée');
+      check(!!$('.g-scene .g-arc') && !!$('.g-scene .g-dome') && !!$('.g-scene .g-weld') && !!$('.g-scene .g-rover'), 'arc, dôme, soudure, navette');
+      check(!$('.g-scene .g-pop'), 'pas de réaction sans action');
+      const b = $$('button[data-g="build"]').find(x => !x.disabled);
+      check(!!b, 'un bâtiment est achetable');
+      click(`button[data-g="build"][data-id="${b.dataset.id}"]`);
+      check(!!$('.g-scene .g-pop') && !!$('.g-scene .g-shock'), 'bâtiment amélioré : flash et onde');
+      window.TTGame.render($('#baseRoot'));
+      check(!$('.g-scene .g-pop'), 'la réaction ne rejoue pas');
+    },
+  },
+  {
     name: 'combat-victoire', hash: '#/base', seed: base(),
     run: async ({ check, $, $$, text, click, stored }) => {
       check(text('#gTarget').includes('Golem de Caillou-7'), 'boss annoncé');

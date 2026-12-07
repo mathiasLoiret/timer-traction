@@ -702,6 +702,56 @@
   .g-lamp { animation: g-flicker 1.8s ease-in-out infinite; }
   @keyframes g-flicker { 50% { opacity: .45; } }
 
+  /* Scène de la base : ambiance continue (SVG : transform-box pour tourner sur place) */
+  .g-rotor, .g-dome, .g-ring, .g-smoke, .g-spark, .g-shock, .g-pop, .g-spin, .g-sway { transform-box: fill-box; transform-origin: center; }
+  .g-twinkle { animation: g-twinkle 3.2s ease-in-out infinite; }
+  .g-twinkle.tw1 { animation-duration: 4.4s; animation-delay: -1.5s; }
+  .g-twinkle.tw2 { animation-duration: 5.6s; animation-delay: -3s; }
+  @keyframes g-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+  .g-shoot { opacity: 0; animation: g-shoot 12s linear infinite; }
+  @keyframes g-shoot { 0%, 90% { opacity: 0; transform: translate(0, 0); } 91% { opacity: 1; } 99% { opacity: 0; transform: translate(260px, 90px); } 100% { opacity: 0; } }
+  .g-drift { animation: g-drift 40s ease-in-out infinite alternate; }
+  @keyframes g-drift { from { transform: translateX(-22px); } to { transform: translateX(22px); } }
+  .g-patrol { animation: g-patrol 14s ease-in-out infinite alternate; }
+  .g-patrol.p1 { animation-duration: 19s; animation-delay: -6s; }
+  .g-patrol.p2 { animation-duration: 24s; animation-delay: -11s; }
+  @keyframes g-patrol { from { transform: translateX(-16px); } to { transform: translateX(16px); } }
+  .g-rotor { animation: g-rotate 6s linear infinite; }
+  @keyframes g-rotate { to { transform: rotate(360deg); } }
+  .g-smoke { opacity: 0; animation: g-smoke 4.2s ease-out infinite; }
+  @keyframes g-smoke { 0% { opacity: .55; transform: translate(0, 0) scale(.6); } 100% { opacity: 0; transform: translate(8px, -42px) scale(2.2); } }
+  .g-spark { animation: g-spark 1.6s ease-out infinite; }
+  @keyframes g-spark { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(10px, -16px); } }
+  .g-arc { animation: g-arc .5s linear infinite; }
+  @keyframes g-arc { to { stroke-dashoffset: -9; } }
+  .g-dome { transform-origin: 50% 100%; animation: g-dome 3.4s ease-in-out infinite; }
+  @keyframes g-dome { 50% { transform: scale(1.04); opacity: .75; } }
+  .g-ring { opacity: 0; animation: g-ring 3s ease-out infinite; }
+  .g-ring.r2 { animation-delay: -1.5s; }
+  @keyframes g-ring { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(5); } }
+  .g-weld { animation: g-weld .9s steps(3) infinite; }
+  @keyframes g-weld { 0%, 100% { opacity: 1; } 33% { opacity: .2; } 66% { opacity: .7; } }
+  .g-rover { animation: g-rover 16s ease-in-out infinite alternate; }
+  @keyframes g-rover { from { transform: translateX(0); } to { transform: translateX(var(--dx)); } }
+
+  /* Planètes : reliefs qui tournent, halo sur les conquises */
+  .g-spin { animation: g-rotate 60s linear infinite; }
+  .g-sway { animation: g-sway 9s ease-in-out infinite alternate; }
+  @keyframes g-sway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+  .g-galaxy li.won .g-planet { animation: g-halo 3.5s ease-in-out infinite; }
+  .g-galaxy li.cur .g-planet { animation: g-halo 2s ease-in-out infinite; filter: drop-shadow(0 0 6px var(--rest)); }
+  @keyframes g-halo { 50% { transform: scale(1.06); } }
+  .g-galaxy li.won .g-planet { filter: drop-shadow(0 0 6px var(--gold)); }
+  .g-item.locked .g-float, .g-item.locked .g-flame { animation: none; }
+
+  /* Réactions : bâtiment amélioré, vaisseau lancé */
+  .g-pop { animation: g-pop .9s ease-out; }
+  @keyframes g-pop { 0% { transform: scale(.85); filter: brightness(2.4); } 55% { transform: scale(1.06); } 100% { transform: scale(1); filter: none; } }
+  .g-shock { transform-origin: center; animation: g-shock 1.1s ease-out forwards; }
+  @keyframes g-shock { from { opacity: .9; transform: scale(.4); } to { opacity: 0; transform: scale(4); } }
+  .g-launch { animation: g-launch 2.2s cubic-bezier(.2, .7, .3, 1) backwards; }
+  @keyframes g-launch { from { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(.4); } 15% { opacity: 1; } to { transform: none; } }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }

@@ -80,6 +80,7 @@
   let TT = null;
   let state = null;
   let root = null;           // conteneur de la page base
+  let fx = null;             // réaction ponctuelle de la scène { building | ship }, jouée au rendu suivant
   let report = null;         // dernier combat terminé { target, won, rounds }
 
   const blank = () => ({
@@ -326,6 +327,7 @@
     const d = BUILDINGS[id], l = d && level(state, id);
     if (!d || l >= MAX_LEVEL || !pay(d.costs[l])) return;
     state.buildings[id].push(Date.now());
+    fx = { building: id };
     save();
     TT.toast(`🏗 ${d.name} niveau ${l + 1} !`);
     render(root);
@@ -335,6 +337,7 @@
     const d = SHIPS[id];
     if (!canBuy(id) || state.ships[id] >= MAX_SHIPS || !pay(d.cost)) return;
     state.ships[id]++;
+    fx = { ship: id };
     save();
     TT.toast(`🚀 ${d.name} construit · puissance ${power(state)}`);
     render(root);
@@ -439,10 +442,12 @@
     const bal = balance();
     const next = PLANETS.find(p => !state.planets[p.id]);
     const fight = window.TTCombatUI ? pendingFight() : null;
+    const scene = fx;
+    fx = null;
     el.innerHTML =
       `<section class="card"><div class="g-resources">${resourcesHtml(bal, true)}</div>` +
       '<p class="empty g-help">10 par série validée (30 par échauffement). Ta flamme rapporte +5 % par séance d\'affilée, jusqu\'à +50 %.</p></section>' +
-      `<section class="card g-scene-card">${A().base(Object.fromEntries(Object.keys(BUILDINGS).map(id => [id, level(state, id)])), state.ships)}` +
+      `<section class="card g-scene-card">${A().base(Object.fromEntries(Object.keys(BUILDINGS).map(id => [id, level(state, id)])), state.ships, scene || {})}` +
       `<p class="g-stats">Base niveau <b>${baseLevel(state)}</b> · puissance <b>${power(state)}</b> · planètes <b>${conquered(state)} / ${PLANETS.length}</b></p></section>` +
       `<section class="card"><div class="section-head"><h2>🪐 Conquête</h2><small>${TT.plural(state.battles.won, 'victoire')} · ${TT.plural(state.battles.lost, 'défaite')}</small></div>` +
       `<div id="gTarget">${fight ? '' : targetHtml(bal)}</div>` +
