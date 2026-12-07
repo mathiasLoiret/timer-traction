@@ -367,4 +367,26 @@ module.exports = [
       check(text('#warmStreak').includes('🔥'), 'compte pour la série');
     },
   },
+  {
+    name: 'echauffement-calisthenie', hash: '#/', seed: () => ({}),
+    run: async ({ check, $, $$, text, click, sleep }) => {
+      check(!$('#warmSplit').hidden && !$('#warmBanner').hidden && !$('#caliBanner').hidden, 'deux boutons d’échauffement');
+      click('#caliBanner'); await sleep(100);
+      check(location.hash === '#/echauffement-calisthenie' && text('#warmTitle') === 'Échauffement calisthénie', 'page calisthénie');
+      check($$('#warmList li').length === 17, '17 mouvements : ' + $$('#warmList li').length);
+      check(text('#warmIntroText').includes('6:45') && text('#warmIntroText').includes('14 mouvements'), 'durée et minimum : ' + text('#warmIntroText'));
+      click('#warmStart'); await sleep(1000);
+      check(text('#warmName') === 'Ouvertures de mains' && text('#warmStep') === 'Mouvement 1 / 17', 'premier mouvement');
+      location.hash = '#/echauffement'; await sleep(200);
+      check(!!$('#warmList li') && $$('#warmList li').length === 12, 'échauffement de base inchangé : ' + $$('#warmList li').length);
+    },
+  },
+  {
+    name: 'capture-calisthenie', shotOnly: true, height: 3600, hash: '#/echauffement-calisthenie', seed: () => ({}),
+    run: async () => {},
+  },
+  {
+    name: 'capture-accueil-echauffement', shotOnly: true, height: 900, hash: '#/', seed: () => ({}),
+    run: async () => {},
+  },
 ];

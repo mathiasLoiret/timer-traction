@@ -516,6 +516,10 @@
   .warm-banner .txt { flex: 1; min-width: 0; }
   .warm-banner b { display: block; font-family: var(--display); font-size: 1.5rem; line-height: 1.15; color: var(--rest); text-transform: uppercase; letter-spacing: .03em; }
   .warm-banner small { color: var(--muted); font-size: .88rem; display: block; }
+  .warm-split { display: flex; gap: 12px; margin-bottom: 16px; }
+  .warm-split .warm-banner { margin-bottom: 0; flex: 1; min-width: 0; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .warm-split .warm-banner[hidden] { display: none; }
+  @media (max-width: 760px) { .warm-split { flex-direction: column; } }
   .stretch-banner { border-color: rgba(91, 140, 255, .55); }
   .stretch-banner:hover { border-color: var(--blue); background: rgba(91, 140, 255, .07); }
   .stretch-banner b, .stretch-banner .state { color: var(--blue) !important; }
@@ -790,11 +794,18 @@
 
     <button class="game-banner" id="gameBanner" hidden></button>
 
-    <button class="warm-banner" id="warmBanner" hidden>
-      <span class="ic">♨️</span>
-      <span class="txt"><b>Échauffement</b><small id="warmBannerInfo"></small></span>
-      <span class="state" id="warmBannerState"></span>
-    </button>
+    <div class="warm-split" id="warmSplit" hidden>
+      <button class="warm-banner" id="warmBanner">
+        <span class="ic">♨️</span>
+        <span class="txt"><b>Échauffement de base</b><small id="warmBannerInfo"></small></span>
+        <span class="state" id="warmBannerState"></span>
+      </button>
+      <button class="warm-banner" id="caliBanner" hidden>
+        <span class="ic">🤸</span>
+        <span class="txt"><b>Échauffement calisthénie</b><small id="caliBannerInfo"></small></span>
+        <span class="state" id="caliBannerState"></span>
+      </button>
+    </div>
 
     <button class="warm-banner stretch-banner" id="stretchBanner" hidden>
       <span class="ic">🧘</span>
@@ -1224,7 +1235,9 @@
   const WARMUP = { id: 'echauffement', name: 'Échauffement', type: 'warmup', unit: 'échauffement' };
   const WARMUP_MIN = 10; // mouvements menés au bout pour que l'échauffement soit enregistré
   const WARM_HASH = '#/echauffement';
+  const CALI_HASH = '#/echauffement-calisthenie';
   const ROUTINE_HASH = '#/etirements';
+  const HASH_OF = { warm: WARM_HASH, calis: CALI_HASH, stretch: ROUTINE_HASH };
   const isWarmup = h => h.exId === WARMUP.id;
   const W = () => window.TTWarmup || null;
   // La liste des exercices est fixée par DEFAULT_EX (ordre compris) ; on ne reprend du
@@ -1797,7 +1810,7 @@
     sumSets: $('sumSets'), sumBest: $('sumBest'), sumTime: $('sumTime'), sumStairs: $('sumStairs'),
     sumRecords: $('sumRecords'), sumBadgesWrap: $('sumBadgesWrap'), sumBadges: $('sumBadges'), sumStreak: $('sumStreak'),
     toast: $('toast'), confetti: $('confetti'),
-    warmView: $('warmView'), warmTitle: $('warmTitle'), warmKicker: $('warmKicker'), stretchBanner: $('stretchBanner'), stretchBannerInfo: $('stretchBannerInfo'), stretchBannerState: $('stretchBannerState'), warmBanner: $('warmBanner'), warmBannerInfo: $('warmBannerInfo'), warmBannerState: $('warmBannerState'),
+    warmView: $('warmView'), warmTitle: $('warmTitle'), warmKicker: $('warmKicker'), stretchBanner: $('stretchBanner'), stretchBannerInfo: $('stretchBannerInfo'), stretchBannerState: $('stretchBannerState'), warmSplit: $('warmSplit'), caliBanner: $('caliBanner'), caliBannerInfo: $('caliBannerInfo'), caliBannerState: $('caliBannerState'), warmBanner: $('warmBanner'), warmBannerInfo: $('warmBannerInfo'), warmBannerState: $('warmBannerState'),
     warmIntro: $('warmIntro'), warmIntroText: $('warmIntroText'), warmList: $('warmList'),
     warmRun: $('warmRun'), warmStep: $('warmStep'), warmDots: $('warmDots'), warmStage: $('warmStage'), warmFig: $('warmFig'),
     warmRingFg: $('warmRingFg'), warmPhase: $('warmPhase'), warmTime: $('warmTime'), warmName: $('warmName'),
@@ -1832,10 +1845,10 @@
       location.hash = exHash(activeId); // annule la navigation
       return;
     }
-    const toKind = location.hash === WARM_HASH && W() ? 'warm' : location.hash === ROUTINE_HASH && stretchMoves() ? 'stretch' : null;
+    const toKind = location.hash === WARM_HASH && W() ? 'warm' : location.hash === CALI_HASH && W()?.CALI ? 'calis' : location.hash === ROUTINE_HASH && stretchMoves() ? 'stretch' : null;
     if (view === 'warm' && toKind && toKind === warm?.kind) return;
     if (view === 'warm' && warmInProgress() && !confirm(warm.kind === 'stretch' ? 'Les étirements sont en cours. Les abandonner ?' : 'Un échauffement est en cours. L\'abandonner ?')) {
-      location.hash = warm.kind === 'stretch' ? ROUTINE_HASH : WARM_HASH;
+      location.hash = HASH_OF[warm.kind];
       return;
     }
     const set = location.hash.match(/^#\/reglages(?:\/(.+))?$/);
@@ -2194,7 +2207,9 @@
   let rt = null;
   const routineOf = kind => kind === 'stretch'
     ? { kind, moves: stretchMoves(), prep: STRETCH_PREP, drawFigure: (...a) => window.TTFigures.drawFigure(...a) }
-    : { kind, moves: W().MOVES, prep: W().PREP, drawFigure: (...a) => W().drawFigure(...a) };
+    : kind === 'calis'
+      ? { kind, moves: W().CALI.MOVES, prep: W().PREP, min: W().CALI.MIN, drawFigure: (...a) => W().drawFigure(...a) }
+      : { kind, moves: W().MOVES, prep: W().PREP, min: WARMUP_MIN, drawFigure: (...a) => W().drawFigure(...a) };
 
   function stopFigure() {
     figure?.stop();
@@ -2210,10 +2225,10 @@
     rt = routineOf(kind);
     warmIntro();
     const st = kind === 'stretch';
-    el.warmTitle.textContent = st ? 'Étirements guidés' : 'Échauffement';
+    el.warmTitle.textContent = st ? 'Étirements guidés' : kind === 'calis' ? 'Échauffement calisthénie' : 'Échauffement';
     el.warmKicker.textContent = st ? 'Facultatif · après ta séance, ou quand tu veux' : 'Facultatif · avant ta séance';
     setView('warm');
-    document.title = (st ? 'Étirements guidés — ' : 'Échauffement — ') + baseTitle;
+    document.title = (st ? 'Étirements guidés — ' : kind === 'calis' ? 'Échauffement calisthénie — ' : 'Échauffement — ') + baseTitle;
   }
 
   function warmIntro() {
@@ -2227,7 +2242,8 @@
       ? `${MOVES.length} étirements en ${fmt(warmTotalSec())}, enchaînés automatiquement avec des bips, un côté après l'autre. ` +
         'Chaque étirement mené au bout est enregistré comme une séance (étoiles et badges). Respire, sans jamais forcer jusqu\'à la douleur.'
       : `${MOVES.length} mouvements en ${fmt(warmTotalSec())}, enchaînés automatiquement avec des bips. ` +
-        `Les 2 derniers se font à la barre. Enregistré à partir de ${WARMUP_MIN} mouvements menés au bout.`;
+        (rt.kind === 'calis' ? 'Dips et tractions scapulaires : prévois la barre et des barres parallèles. ' : 'Les 2 derniers se font à la barre. ') +
+        `Enregistré à partir de ${rt.min} mouvements menés au bout.`;
     el.warmList.innerHTML = '';
     MOVES.forEach((m, i) => {
       const li = document.createElement('li');
@@ -2346,11 +2362,11 @@
   function warmStop() {
     if (!warmInProgress()) return;
     const n = warmDoneCount();
-    const stretch = warm.kind === 'stretch', need = stretch ? 1 : WARMUP_MIN;
+    const stretch = warm.kind === 'stretch', need = stretch ? 1 : rt.min;
     if (n < need) {
       const left = remaining();
       const msg = stretch ? 'Aucun étirement mené au bout : rien ne sera enregistré. Arrêter quand même ?'
-        : `${n} mouvement${n > 1 ? 's' : ''} sur ${WARMUP_MIN} nécessaires : rien ne sera enregistré. Arrêter quand même ?`;
+        : `${n} mouvement${n > 1 ? 's' : ''} sur ${rt.min} nécessaires : rien ne sera enregistré. Arrêter quand même ?`;
       if (!confirm(msg)) {
         if (timer.remainingWhenPaused === null) timer.endAt = Date.now() + left; // le temps de la question ne compte pas
         return;
@@ -2390,7 +2406,7 @@
     const n = warmDoneCount();
     const dur = Math.round((Date.now() - warm.startedAt) / 1000);
     let fresh = [], savedId = null;
-    warm.saved = n >= (stretch ? 1 : WARMUP_MIN);
+    warm.saved = n >= (stretch ? 1 : rt.min);
     if (warm.saved) {
       if (stretch) {
         savedId = saveStretchRoutine()[0];
@@ -2415,7 +2431,7 @@
     el.warmBadges.innerHTML = fresh.map(b => badgeHtml(b)).join('');
     el.warmStreak.textContent = warm.saved
       ? (stretch ? `🔥 ${streakLabel(streak().count)}` : `🔥 ${streakLabel(streak().count)} · l'échauffement seul n'entretient pas la flamme`)
-      : (stretch ? 'Il faut au moins un étirement mené au bout.' : `Il faut au moins ${WARMUP_MIN} mouvements menés au bout.`);
+      : (stretch ? 'Il faut au moins un étirement mené au bout.' : `Il faut au moins ${rt.min} mouvements menés au bout.`);
     if (warm.saved && S()) S().renderRecap(el.warmRecapSocial); else el.warmRecapSocial.innerHTML = '';
     el.warmRecapGame.innerHTML = '';
     G()?.renderRecap(el.warmRecapGame, savedId);
@@ -2436,12 +2452,19 @@
       el.stretchBannerInfo.textContent = `${sm.length} étirements · ${fmt(secs)} · un côté après l'autre, sans série à gérer`;
       el.stretchBannerState.textContent = today ? '✓ fait aujourd\'hui' : 'Se détendre →';
     }
-    el.warmBanner.hidden = !W();
+    el.warmSplit.hidden = !W();
     if (!W()) return;
     const today = history.some(h => isWarmup(h) && dayStart(h.date) === dayStart(Date.now()));
+    const total = moves => fmt(moves.reduce((n, m) => n + m.sec + W().PREP, 0));
+    const state = today ? '✓ fait aujourd\'hui' : 'S\'échauffer →';
     el.warmBanner.classList.toggle('done', today);
-    el.warmBannerInfo.textContent = `Facultatif · ${fmt(W().MOVES.reduce((n, m) => n + m.sec + W().PREP, 0))} · tout le corps avant ta séance`;
-    el.warmBannerState.textContent = today ? '✓ fait aujourd\'hui' : 'S\'échauffer →';
+    el.warmBannerInfo.textContent = `${total(W().MOVES)} · tout le corps avant ta séance`;
+    el.warmBannerState.textContent = state;
+    el.caliBanner.hidden = !W().CALI;
+    if (!W().CALI) return;
+    el.caliBanner.classList.toggle('done', today);
+    el.caliBannerInfo.textContent = `${total(W().CALI.MOVES)} · poignets, coudes, épaules, abdos`;
+    el.caliBannerState.textContent = state;
   }
 
   // ---------- Rendu ----------
@@ -3054,6 +3077,7 @@
   $('sumBadgesLink').addEventListener('click', () => { location.hash = '#/badges'; });
   window.addEventListener('hashchange', route);
   el.warmBanner.addEventListener('click', () => { location.hash = WARM_HASH; });
+  el.caliBanner.addEventListener('click', () => { location.hash = CALI_HASH; });
   el.stretchBanner.addEventListener('click', () => { location.hash = ROUTINE_HASH; });
   $('warmBack').addEventListener('click', () => { location.hash = '#/'; });
   $('warmDone').addEventListener('click', () => { location.hash = '#/'; });

@@ -131,5 +131,108 @@
       frames: [pullLow, pullHigh], period: 2.2, props: BAR + arrow2('M144 62V108') },
   ];
 
-  window.TTWarmup = { PREP, MOVES, drawFigure };
+  // =====================================================================
+  // Échauffement « calisthénie » (inspiré d'une routine vidéo) : 17 mouvements, 7 min
+  // =====================================================================
+  const mirror = pose => { const o = {}; for (const k in pose) o[k] = [200 - pose[k][0], pose[k][1]]; return o; };
+  const custom = (arms, extra = {}) => ({ ...front({ ...stand, s: [83, 68], e: [66, 104], m: [48, 130], ...legs }), ...arms, ...extra });
+
+  // Mains : devant la poitrine, ouvertes puis refermées / en résistance
+  const handsA = front({ ...stand, s: [83, 68], e: [68, 98], m: [95, 84], ...legs });
+  const handsB = front({ ...stand, s: [83, 68], e: [62, 94], m: [87, 80], ...legs });
+  const thumbA = front({ ...stand, s: [83, 68], e: [68, 98], m: [96, 88], ...legs });
+  const thumbB = front({ ...stand, s: [83, 68], e: [66, 92], m: [92, 76], ...legs });
+
+  // Coudes : mains aux épaules, les coudes dessinent des cercles
+  const elbowCircle = Array.from({ length: 8 }, (_, i) => {
+    const a = Math.PI + (i / 8) * 2 * Math.PI;
+    return front({ ...stand, s: [83, 68], e: [83 + 24 * Math.cos(a), 72 + 24 * Math.sin(a)], m: [89, 62], ...legs });
+  });
+
+  // Mollets (profil) : jambe arrière tendue, talon au sol, le poids avance
+  const calfA = side({ h: [118, 50], n: [112, 72], p: [98, 120], e: [128, 88], m: [150, 94], k: [114, 152], f: [118, 184], k2: [78, 152], f2: [56, 184] });
+  const calfB = side({ h: [128, 58], n: [120, 78], p: [102, 124], e: [136, 92], m: [156, 98], k: [122, 152], f: [122, 184], k2: [78, 158], f2: [48, 184] });
+
+  // Dips légers (profil, mains sur des barres)
+  const dipUp = side({ h: [104, 40], n: [101, 62], p: [98, 112], e: [102, 84], m: [104, 106], k: [100, 148], f: [90, 178] });
+  const dipDown = side({ h: [104, 58], n: [101, 80], p: [98, 130], e: [84, 94], m: [104, 106], k: [100, 162], f: [92, 186] });
+
+  // Montées sur orteils (profil) : tout le corps monte, les pieds restent au sol
+  const toeDown = side({ h: [102, 42], n: [100, 64], p: [100, 115], e: [104, 88], m: [106, 112], k: [101, 150], f: [100, 184] });
+  const toeUp = side({ h: [102, 31], n: [100, 53], p: [100, 104], e: [104, 77], m: [106, 101], k: [101, 140], f: [100, 184] });
+
+  // Cercles de coude soutenu : un bras en avant, l'autre main sous le coude ; l'avant-bras tourne
+  const elbowHold = Array.from({ length: 8 }, (_, i) => {
+    const a = (i / 8) * 2 * Math.PI;
+    return custom({ sl: [83, 68], el: [66, 74], ml: [66 + 24 * Math.cos(a), 74 + 24 * Math.sin(a)], sr: [117, 68], er: [100, 98], mr: [68, 82] });
+  });
+
+  // Abdos
+  const boatA = side({ h: [84, 112], n: [90, 134], p: [100, 172], e: [112, 138], m: [136, 134], k: [134, 156], f: [168, 140] });
+  const boatB = side({ h: [80, 114], n: [88, 136], p: [100, 172], e: [112, 140], m: [138, 138], k: [132, 148], f: [166, 124] });
+  const legDown = side({ h: [30, 172], n: [50, 176], p: [100, 177], e: [74, 180], m: [98, 182], k: [138, 176], f: [176, 180] });
+  const legUp = side({ h: [30, 172], n: [50, 176], p: [100, 177], e: [74, 180], m: [98, 182], k: [100, 142], f: [100, 108] });
+  const plankA = side({ h: [56, 122], n: [68, 142], p: [112, 160], e: [68, 170], m: [96, 182], k: [140, 171], f: [170, 182] });
+  const plankB = side({ h: [56, 108], n: [68, 128], p: [112, 144], e: [68, 168], m: [96, 182], k: [140, 164], f: [170, 182] });
+  const russA = side({ h: [84, 112], n: [90, 134], p: [100, 172], e: [112, 130], m: [138, 124], k: [132, 154], f: [160, 168] });
+  const russB = side({ h: [84, 112], n: [90, 134], p: [100, 172], e: [96, 144], m: [108, 158], k: [132, 154], f: [160, 168] });
+
+  const DIPBARS = '<path class="bar" d="M86 106H122"/>';
+  const CALI_MOVES = [
+    { id: 'c-hands', name: 'Ouvertures de mains', sec: 20, zones: ['mains', 'doigts'],
+      tip: 'Ouvre la main contre la résistance de l\'autre main, puis change. Protège le poignet : on compresse beaucoup, on ouvre peu.',
+      frames: [handsA, handsB], period: 1.6, props: FLOOR + arrow2('M84 62H116') },
+    { id: 'c-thumbs', name: 'Résistance des pouces', sec: 20, zones: ['pouces', 'poignets'],
+      tip: 'Pouce replié vers la paume : résiste avec l\'autre main en essayant de le déplier. Puis change de main.',
+      frames: [thumbA, thumbB], period: 1.8, props: FLOOR + arrow2('M96 64V96') },
+    { id: 'c-wrists', name: 'Moulinets de poignets', sec: 15, zones: ['poignets', 'avant-bras'],
+      tip: 'Coudes près du corps, fais tourner les poignets lentement dans un sens puis dans l\'autre. Le plus simple et le plus utile.',
+      frames: wristCircle, loop: true, period: 1.6, still: [0, 2], chains: WRIST_BODY,
+      props: FLOOR + orbit(48, 88, 18) + orbit(152, 88, 18) + arrow('M28 66Q48 48 68 66') + arrow('M172 66Q152 48 132 66') },
+    { id: 'c-elbows', name: 'Moulinets de coudes', sec: 15, zones: ['coudes'],
+      tip: 'Mains sur les épaules, dessine de grands cercles avec les coudes. Les coudes sont les victimes des tendinites.',
+      frames: elbowCircle, loop: true, period: 2.4, still: [0, 4], props: FLOOR + orbit(83, 72, 24) + orbit(117, 72, 24) },
+    { id: 'c-shoulders', name: 'Moulinets d\'épaules', sec: 20, zones: ['épaules'],
+      tip: 'Bras tendus, cercles tranquilles vers l\'avant puis vers l\'arrière. Contracte biceps et triceps, puis ajoute de l\'élan.',
+      frames: armCircle, loop: true, period: 2.4, still: [3, 6], props: FLOOR + orbit(83, 70, 46) + orbit(117, 70, 46) },
+    { id: 'c-twists', name: 'Twists du buste', sec: 20, zones: ['bas du dos', 'tronc'],
+      tip: 'Pieds écartés, tourne le haut du corps d\'un côté puis de l\'autre : étire le bas du dos et réveille les jambes.',
+      frames: [twistLeft, twistMid, twistRight], period: 2.2, still: [0, 2], props: FLOOR + arrow2('M68 124Q100 140 132 124') },
+    { id: 'c-calves', name: 'Mollets dynamiques', sec: 15, zones: ['mollets', 'chevilles'],
+      tip: 'Jambe arrière tendue, talon au sol : fais avancer le poids du corps en pliant le genou avant, puis reviens. Pas de longue tenue.',
+      frames: [calfA, calfB], period: 1.8, props: FLOOR + arrow2('M40 150Q50 138 62 134') },
+    { id: 'c-scap-pushups', name: 'Pompes scapulaires', sec: 20, zones: ['omoplates', 'gainage'],
+      tip: 'En planche, bras TENDUS : la poitrine descend entre les omoplates, puis repousse le sol. Sur les genoux si besoin.',
+      frames: [scapLow, scapHigh], period: 2.2, props: FLOOR + arrow2('M120 90V122') },
+    { id: 'c-dips', name: 'Dips légers', sec: 20, bar: true, zones: ['pectoraux', 'triceps', 'épaules'],
+      tip: 'Quelques dips tranquilles en contractant plus que nécessaire. Concentre-toi sur la qualité, pas sur la fatigue.',
+      frames: [dipUp, dipDown], period: 2.4, props: FLOOR + DIPBARS + arrow2('M140 62V96') },
+    { id: 'c-scap-pulls', name: 'Tractions scapulaires', sec: 20, bar: true, zones: ['dos', 'omoplates'],
+      tip: 'À la barre, bras TENDUS : tire les omoplates vers le bas pour monter de quelques centimètres, puis relâche. Respire par le ventre.',
+      frames: [pullLow, pullHigh], period: 2.2, props: BAR + arrow2('M144 62V108') },
+    { id: 'c-toes', name: 'Montées sur orteils', sec: 25, zones: ['pieds', 'mollets', 'tibias'],
+      tip: 'Monte bien sur le gros orteil, jambes tendues. Alterne ensuite des petites montées pour réveiller les tibias.',
+      frames: [toeDown, toeUp], period: 1.6, props: FLOOR + arrow2('M150 84V120') },
+    { id: 'c-elbow-circles', name: 'Cercles de coude soutenu', sec: 20, zones: ['coudes', 'avant-bras'],
+      tip: 'Soutiens un coude avec l\'autre main et dessine des cercles avec l\'avant-bras, dans les deux sens. Change de bras à mi-temps.',
+      frames: elbowHold, loop: true, period: 2, still: [0, 4], props: FLOOR + orbit(66, 74, 24) },
+    { id: 'c-hollow', name: 'Bateau', sec: 20, zones: ['abdos', 'gainage'],
+      tip: 'Assis en V, jambes et buste décollés, abdos contractés. Respiration longue et tranquille.',
+      frames: [boatA, boatB], period: 2.4, props: FLOOR + arrow2('M174 112V146') },
+    { id: 'c-leg-raises', name: 'Relevés de jambes', sec: 20, zones: ['abdos', 'hanches'],
+      tip: 'Sur le dos, jambes tendues : monte-les à la verticale, redescends sans toucher le sol, bas du dos plaqué.',
+      frames: [legDown, legUp], period: 2.4, props: FLOOR + arrow2('M128 112Q150 136 150 168') },
+    { id: 'c-side-1', name: 'Gainage latéral · 1er côté', sec: 15, zones: ['obliques', 'épaules'],
+      tip: 'Sur l\'avant-bras, corps aligné : monte et descends légèrement le bassin, ou tiens simplement.',
+      frames: [plankA, plankB], period: 2, props: FLOOR + arrow2('M112 120V150') },
+    { id: 'c-side-2', name: 'Gainage latéral · 2e côté', sec: 15, zones: ['obliques', 'épaules'],
+      tip: 'Même chose de l\'autre côté, corps bien aligné.',
+      frames: [mirror(plankA), mirror(plankB)], period: 2, props: FLOOR + arrow2('M88 120V150') },
+    { id: 'c-russian', name: 'Russian twist', sec: 20, zones: ['abdos', 'obliques'],
+      tip: 'Assis, pieds décollés si possible, tourne les mains d\'un côté puis de l\'autre en gardant le dos droit.',
+      frames: [russA, russB], period: 1.8, props: FLOOR + arrow2('M120 150Q150 144 150 124') },
+  ];
+  const CALI_MIN = 14; // mouvements menés au bout (≈ 85 %) pour que l'échauffement soit enregistré
+
+  window.TTWarmup = { PREP, MOVES, drawFigure, CALI: { MOVES: CALI_MOVES, MIN: CALI_MIN } };
 })();
