@@ -156,3 +156,9 @@ Exécuté le 30/11/2026. Remplace l'attaque au tirage au sort décrite ci-dessus
 - ✅ **Démonstrations** (e2e `demos-nouveaux-exercices`, planche contact `capture-demos`) : 3 poses pour chacun des 18 nouveaux exercices.
 - ✅ **Étirements** : tenue unique qui s'arrête seule (`etirement-tenue-unique`), ancien réglage « libre » ramené à 1 série (`etirement-ancien-reglage-libre`), routine guidée = une séance par étirement mené au bout, comptée pour la série (`routine-etirements`).
 - ✅ **Badges** : 247 au total (237 sans le mode spatial), noms uniques (`badges-noms-uniques`).
+
+## Mode série / incrémental
+- Scénario e2e `mode-serie-incremental` : question à la première ouverture (tractions), exemples « 1, 1, 1 » / « 1, 2, 3 », bouton principal bloqué, objectif constant en mode série, choix mémorisé, aucune question pour les exercices à `inc = 0` (pompes). Résultat : réussi.
+
+## Tractions australiennes
+- Exercice `australiennes` (force, reps, 8 par série) : démonstration à 3 positions vérifiée (scénario `demos-nouveaux-exercices` + capture), 8 badges (total 255, 245 tant que le mode spatial n'a jamais été activé), accueil à 33 exercices. 24 / 24 scénarios e2e réussis.

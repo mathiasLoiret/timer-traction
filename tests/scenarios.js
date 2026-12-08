@@ -8,7 +8,7 @@ const base = (over = {}) => `() => {
   const game = Object.assign({ v: 2, on: true, startedAt: now - 100 * H, spent: { metal: 0, energy: 0, science: 0 },
     buildings: { mine: [], centrale: [], labo: [], chantier: [] }, ships: { chasseur: 3 }, planets: {},
     battles: { won: 0, lost: 0 }, assaults: { n: 3, at: now }, scores: {}, tier: 0, tierScore: 0 }, ${JSON.stringify(over)});
-  return { 'tt.history': history, 'tt.game': game };
+  return { 'tt.history': history, 'tt.game': game, 'tt.ui': { modes: { lsit: 'incr' } } };
 }`;
 
 // Quatre escadrilles et la combinaison Marteau débloquée
@@ -178,6 +178,24 @@ module.exports = [
     },
   },
   {
+    name: 'mode-serie-incremental', hash: '#/ex/tractions', seed: base(),
+    run: async ({ check, $, text, click, sleep, stored }) => {
+      check(!$('#modeCard').hidden && $('#sessionCard').hidden, 'la question est posée');
+      check(text('#modeSerieEx').startsWith('1, 1, 1') && text('#modeIncrEx').startsWith('1, 2, 3'), 'exemples tirés des réglages');
+      click('#mainBtn'); await sleep(100);
+      check(!$('#modeCard').hidden, 'le bouton principal est bloqué');
+      click('#modeCard [data-mode=serie]'); await sleep(100);
+      check($('#modeCard').hidden && !$('#sessionCard').hidden, 'séance affichée après le choix');
+      click('#mainBtn'); await sleep(100);
+      check(text('#goNum') === '1', 'série 2 constante : ' + text('#goNum'));
+      check(stored('tt.ui').modes.tractions === 'serie', 'mode mémorisé');
+      location.hash = '#/'; await sleep(100); location.hash = '#/ex/tractions'; await sleep(100);
+      check($('#modeCard').hidden, 'pas redemandé');
+      location.hash = '#/ex/pompes'; await sleep(100);
+      check($('#modeCard').hidden && $('#modeLine').hidden, 'inc = 0 : aucune question');
+    },
+  },
+  {
     name: 'ressource-eteint', hash: '#/ex/dips', seed: base({ on: false }),
     run: async ({ check, $, sleep }) => {
       check($('#exResource').hidden, 'rien sur l’exercice');
@@ -201,9 +219,9 @@ module.exports = [
   {
     name: 'badges-jamais-active', hash: '#/',
     run: async ({ check, text, sleep }) => {
-      check(text('#badgeCount').endsWith('/ 237'), 'accueil');
+      check(text('#badgeCount').endsWith('/ 245'), 'accueil');
       location.hash = '#/badges'; await sleep(100);
-      check(text('#bgTotal') === '/ 237 débloqués', 'total inchangé : ' + text('#bgTotal'));
+      check(text('#bgTotal') === '/ 245 débloqués', 'total inchangé : ' + text('#bgTotal'));
       check(!text('#bgGroups').includes('Base stellaire'), 'pas de section');
       check(!text('#bgNext').includes('boss'), 'pas dans les prochains objectifs');
     },
@@ -213,7 +231,7 @@ module.exports = [
     run: async ({ check, text, stored }) => {
       const b = stored('tt.badges');
       check(!!b['boss-caillou'] && !!b['boss-rouille'] && !b['boss-ondine'], 'badges des planètes déjà conquises');
-      check(text('#bgTotal') === '/ 247 débloqués', 'total : ' + text('#bgTotal'));
+      check(text('#bgTotal') === '/ 255 débloqués', 'total : ' + text('#bgTotal'));
       check(text('#bgGroups').includes('Base stellaire'), 'section');
     },
   },
@@ -226,7 +244,7 @@ module.exports = [
   {
     name: 'badges-sans-jeu', hash: '#/badges', seed: base(), without: ['game.js'],
     run: async ({ check, text }) => {
-      check(text('#bgTotal') === '/ 237 débloqués', 'total : ' + text('#bgTotal'));
+      check(text('#bgTotal') === '/ 245 débloqués', 'total : ' + text('#bgTotal'));
       check(!text('#bgGroups').includes('Base stellaire'), 'pas de section');
     },
   },
@@ -279,7 +297,7 @@ module.exports = [
     // Planche contact : la 3e position de chaque nouvelle démonstration (vérifier les poses à l'œil)
     name: 'capture-demos', shotOnly: true, height: 2200, hash: '#/', seed: () => ({}),
     run: async () => {
-      const ids = ['fentes', 'bulgare', 'climbers', 'superman', 'diamant', 'declinees', 'burpees', 'lateral', 'etir-cou', 'etir-pecs',
+      const ids = ['australiennes', 'fentes', 'bulgare', 'climbers', 'superman', 'diamant', 'declinees', 'burpees', 'lateral', 'etir-cou', 'etir-pecs',
         'etir-triceps', 'etir-poignets', 'etir-dos', 'etir-torsion', 'etir-quads', 'etir-mollets', 'etir-pigeon', 'etir-papillon'];
       const F = window.TTFigures, D = window.TTDemos;
       document.body.innerHTML = '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:6px;background:#111;color:#eee;font:11px sans-serif">' +
@@ -301,7 +319,7 @@ module.exports = [
     run: async ({ check, $$ }) => {
       const names = $$('#bgGroups .badge b').map(b => b.textContent.trim());
       const dup = names.filter((n, i) => names.indexOf(n) !== i);
-      check(names.length === 237, 'badges affichés : ' + names.length);
+      check(names.length === 245, 'badges affichés : ' + names.length);
       check(!dup.length, 'noms en double : ' + dup.join(', '));
     },
   },
@@ -310,7 +328,7 @@ module.exports = [
     run: async ({ check, $, $$, text, click, sleep, stored }) => {
       check($$('details.ex-section').length === 4, '4 groupes');
       check($('details[data-group=force]').open && !$('details[data-group=floor]').open, 'Force ouvert, le reste replié');
-      check($$('.ex-card').length === 32, '32 exercices : ' + $$('.ex-card').length);
+      check($$('.ex-card').length === 33, '33 exercices : ' + $$('.ex-card').length);
       check(!$('.ex-card .mini') && !$('.ex-card .ex-badges'), 'cartes compactes');
       click('details[data-group=floor] summary'); await sleep(100);
       check($('details[data-group=floor]').open && stored('tt.ui').groups.floor === false, 'ouverture mémorisée');
@@ -323,7 +341,7 @@ module.exports = [
   {
     name: 'demos-nouveaux-exercices', hash: '#/', seed: () => ({}),
     run: async ({ check, $, sleep }) => {
-      const ids = ['fentes', 'bulgare', 'climbers', 'superman', 'diamant', 'declinees', 'burpees', 'lateral', 'etir-cou', 'etir-pecs',
+      const ids = ['australiennes', 'fentes', 'bulgare', 'climbers', 'superman', 'diamant', 'declinees', 'burpees', 'lateral', 'etir-cou', 'etir-pecs',
         'etir-triceps', 'etir-poignets', 'etir-dos', 'etir-torsion', 'etir-quads', 'etir-mollets', 'etir-pigeon', 'etir-papillon'];
       for (const id of ids) {
         location.hash = '#/ex/' + id; await sleep(60);

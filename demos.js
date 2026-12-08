@@ -39,6 +39,11 @@
       step('Tire les coudes vers le bas', pull(42, 56, 112, 56, [64, 54]), 'M44 40V72'),
       step('Menton au-dessus de la barre', pull(13, 34, 90, 38, [60, 54]), 'M44 76V42')),
 
+    australiennes: demo(FLOOR + '<path class="prop" d="M44 108V187M80 108V187"/><path class="bar" d="M38 108H86"/>',
+      step('Suspendu sous la barre, bras tendus', side({ h: [51, 150], n: [64, 143], p: [118, 165], e: [63, 126], m: [62, 108], k: [144, 175], f: [170, 184] })),
+      step('Tire la poitrine vers la barre', side({ h: [54, 138], n: [67, 131], p: [120, 159], e: [76, 128], m: [62, 108], k: [145, 172], f: [170, 184] }), 'M96 150V122'),
+      step('Poitrine contre la barre', side({ h: [56, 126], n: [70, 119], p: [122, 153], e: [84, 126], m: [62, 108], k: [146, 169], f: [170, 184] }), 'M100 140V110')),
+
     pompes: demo(FLOOR,
       step('Bras tendus, corps gainé', floorBody([162, 105], [142, 117], [92, 150], [144, 150], [62, 166])),
       step('Descends', floorBody([164, 128], [142, 138], [92, 160], [122, 156], [62, 171]), 'M182 112V148'),

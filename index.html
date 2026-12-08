@@ -188,6 +188,13 @@
   /* Étoiles (cumul total) et compteur de badges d'un exercice */
   .ex-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: .85rem; color: var(--muted); }
   .ex-progress b { color: var(--gold); font-weight: 600; white-space: nowrap; }
+  .mode-line { text-align: center; margin: 0 0 10px; font-size: .9rem; color: var(--muted); }
+  .mode-line button { padding: 2px 6px; text-decoration: underline; }
+  .mode-card { text-align: center; }
+  .mode-choices { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin: 12px 0; }
+  .mode-choices button { display: flex; flex-direction: column; gap: 4px; min-width: 200px; padding: 14px 20px; }
+  .mode-choices span { font-size: .9rem; font-weight: 400; opacity: .85; }
+  .mode-hint { color: var(--muted); font-size: .85rem; margin: 0; }
   .ex-resource { width: fit-content; margin: 0 auto 10px; padding: 3px 14px; border-radius: 99px; border: 1px solid rgba(91, 140, 255, .5); background: rgba(91, 140, 255, .12); font-size: .85rem; }
   .g-assault { color: var(--gold); font-weight: 600; }
   .stars { display: inline-flex; gap: 2px; font-size: 1.5rem; line-height: 1; }
@@ -958,6 +965,7 @@
     </div>
 
     <p class="ex-resource" id="exResource" hidden></p>
+    <p class="mode-line" id="modeLine" hidden></p>
     <div class="ex-progress" id="exProgress"></div>
     <div class="ex-stats" id="exStats"></div>
 
@@ -968,6 +976,16 @@
         <div class="demo-main" id="demoMain"></div>
         <ol class="demo-steps" id="demoSteps"></ol>
       </div>
+    </section>
+
+    <!-- Choix du mode (série constante / incrémental), une fois par exercice -->
+    <section class="card mode-card" id="modeCard" hidden>
+      <h2>Quel mode pour cet exercice ?</h2>
+      <div class="mode-choices">
+        <button class="btn-go" data-mode="serie"><b>Série</b><span id="modeSerieEx"></span></button>
+        <button class="btn-go" data-mode="incr"><b>Incrémental</b><span id="modeIncrEx"></span></button>
+      </div>
+      <p class="mode-hint">Tu pourras changer plus tard. Les réglages ne sont pas modifiés.</p>
     </section>
 
     <!-- Séance en cours -->
@@ -1116,6 +1134,10 @@
       zone: 'dos, biceps', stars: [50, 250, 750, 2000, 5000],
       tips: ['Chaque traction compte.', 'Pense à bien descendre bras tendus.', 'Petit à petit, l\'échelle monte.',
         'Un barreau de plus sur l\'échelle.', 'Contrôle la descente, c\'est là que ça travaille.', 'Menton au-dessus de la barre, à chaque fois.'] },
+    { id: 'australiennes', group: 'force', name: 'Tractions australiennes', type: 'reps', unit: 'traction australienne', units: 'tractions australiennes', start: 8, inc: 0, rest: 90,
+      zone: 'dos, biceps · barre basse',  stars: [50, 250, 750, 1500, 3000],
+      how: 'Sous une barre basse (ou une table solide), corps gainé et talons au sol : tire la poitrine vers la barre, puis redescends bras tendus.',
+      tips: ['Corps bien droit, du cou aux talons.', 'Serre les omoplates en haut.', 'Plus tes pieds sont loin, plus c\'est dur.'] },
     { id: 'pompes', group: 'force', name: 'Pompes', type: 'reps', unit: 'pompe', start: 10, inc: 0, rest: 90,
       zone: 'pectoraux, triceps', stars: [100, 500, 1500, 3000, 5000],
       tips: ['Corps aligné de la tête aux talons.', 'Poitrine près du sol, puis bras tendus.'] },
@@ -1648,6 +1670,9 @@
     B('eht10', 'etir-hanches', '🌊', 'Fluidité', '10 min au total', 'total', 600),
     B('eht30', 'etir-hanches', '🦎', 'Sans raideur', '30 min au total', 'total', 1800),
     B('ehse10', 'etir-hanches', '🪷', 'Rituel hanches', '10 séances d\'étirement des hanches', 'sessions', 10),
+    // Tractions australiennes
+    ...repsBadges('australiennes', 'au', 'tractions australiennes', 'tractions australiennes', [10, 20, 50, 100, 250, 1000, 3000],
+      [['🦘', 'Premier saut'], ['🐨', 'Bien accroché·e'], ['🪃', 'Boomerang'], ['🌏', 'Outback'], ['🏜️', 'Désert rouge'], ['🦎', 'Dos de caméléon'], ['🏝️', 'Grande barrière'], ['🗓️', 'Rendez-vous sous la barre']]),
     // Au sol, sans matériel
     ...repsBadges('fentes', 'fe', 'fentes', 'fentes', [20, 40, 100, 200, 500, 2000, 5000],
       [['🦶', 'Première fente'], ['🚶', 'Grande enjambée'], ['🏃', 'Cent fentes'], ['🦿', 'Jambes de feu'], ['🛣️', 'Longue route'], ['🌄', 'Marcheur·se'], ['🗺️', 'Tour du monde'], ['🔂', 'Jour des fentes']]),
@@ -1952,12 +1977,48 @@
     };
     session.coach = startMessage();
     el.recap.hidden = true;
-    el.sessionCard.hidden = false;
     renderDemo();
     render();
+    renderMode();
   }
 
-  const repsFor = n => { const e = active(); return e.start + (n - 1) * e.inc; };
+  // Mode série (objectif constant) ou incrémental (+inc par série), mémorisé par exercice dans tt.ui.modes.
+  // inc = 0 : toujours constant, rien à demander. null = pas encore choisi.
+  const modeOf = e => e.inc === 0 ? 'serie' : (store.get('tt.ui', {}).modes || {})[e.id] || null;
+  const incFor = e => modeOf(e) === 'incr' ? e.inc : 0;
+  const repsFor = n => { const e = active(); return e.start + (n - 1) * incFor(e); };
+
+  function setMode(m) {
+    const cur = store.get('tt.ui', {});
+    store.set('tt.ui', { ...cur, modes: { ...(cur.modes || {}), [activeId]: m } });
+    newSession();
+  }
+  function renderMode() {
+    const e = active(), m = modeOf(e), ask = m === null;
+    $('modeCard').hidden = !ask;
+    el.sessionCard.hidden = ask;
+    const line = $('modeLine');
+    line.hidden = !m || e.inc === 0;
+    if (!line.hidden) {
+      line.innerHTML = `Mode : <b>${m === 'incr' ? 'Incrémental' : 'Série'}</b> · <button class="btn-link" id="modeChange">Changer</button>`;
+      $('modeChange').onclick = () => {
+        if (sessionInProgress()) { toast('Termine la séance en cours avant de changer de mode.'); return; }
+        const cur = store.get('tt.ui', {}), modes = { ...(cur.modes || {}) };
+        delete modes[activeId];
+        store.set('tt.ui', { ...cur, modes });
+        newSession();
+      };
+    }
+    if (ask) {
+      const n = i => fmtNum(e, e.start + i * e.inc), c = fmtNum(e, e.start);
+      $('modeSerieEx').textContent = `${c}, ${c}, ${c}…`;
+      $('modeIncrEx').textContent = `${n(0)}, ${n(1)}, ${n(2)}…`;
+    }
+  }
+  $('modeCard').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-mode]');
+    if (b) setMode(b.dataset.mode);
+  });
   const totalReps = () => session.reps.reduce((a, b) => a + b, 0);
 
   // Enregistre la série en cours comme faite (sans lancer la pause).
@@ -3045,6 +3106,7 @@
 
   // ---------- Événements ----------
   function mainAction() {
+    if (!$('modeCard').hidden) return; // mode pas encore choisi
     ensureAudio();
     stopBlink();
     switch (session.phase) {

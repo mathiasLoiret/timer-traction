@@ -1,6 +1,6 @@
 # Timer traction
 
-Appli web pour chronométrer les pauses entre les séries de musculation, avec un côté ludique (records, badges, streak, encouragements). Utilisée sur **ordinateur**, par moi et quelques amis invités : chacun son compte, avec un classement de la semaine, un fil d'activité et les badges des autres (voir « Comptes & social »). Sans compte, l'app reste 100 % utilisable en local (mode invité). Un **mode spatial** facultatif (interrupteur sur l'accueil) transforme les entraînements en jeu de conquête avec des combats de boss au tour par tour (voir « Base stellaire »). **32 exercices** en quatre groupes : force (tractions, pompes, dead hang, L-sit hang, squats, dips, pompes piquées, planche, pont fessier), **au sol, sans matériel** (fentes, squat bulgare, mountain climbers, superman, pompes diamant, pompes déclinées, burpees, gainage latéral), apprentissage du L-sit au sol (tuck sit, une jambe) et **13 étirements** (épaules, ischios, hanches, cou, pectoraux, triceps, poignets, dos, torsion, quadriceps, mollets, fessiers, papillon), à tenue unique ou en **routine guidée** (voir « Étirements guidés »). Avant la séance, un **échauffement guidé facultatif** de moins de 5 min avec des bonshommes animés (voir « Échauffement »).
+Appli web pour chronométrer les pauses entre les séries de musculation, avec un côté ludique (records, badges, streak, encouragements). Utilisée sur **ordinateur**, par moi et quelques amis invités : chacun son compte, avec un classement de la semaine, un fil d'activité et les badges des autres (voir « Comptes & social »). Sans compte, l'app reste 100 % utilisable en local (mode invité). Un **mode spatial** facultatif (interrupteur sur l'accueil) transforme les entraînements en jeu de conquête avec des combats de boss au tour par tour (voir « Base stellaire »). **33 exercices** en quatre groupes : force (tractions, tractions australiennes, pompes, dead hang, L-sit hang, squats, dips, pompes piquées, planche, pont fessier), **au sol, sans matériel** (fentes, squat bulgare, mountain climbers, superman, pompes diamant, pompes déclinées, burpees, gainage latéral), apprentissage du L-sit au sol (tuck sit, une jambe) et **13 étirements** (épaules, ischios, hanches, cou, pectoraux, triceps, poignets, dos, torsion, quadriceps, mollets, fessiers, papillon), à tenue unique ou en **routine guidée** (voir « Étirements guidés »). Avant la séance, un **échauffement guidé facultatif** de moins de 5 min avec des bonshommes animés (voir « Échauffement »).
 
 > `PROMPT_agent_social_supabase.md` est un prompt générique de départ : en cas de contradiction, **ce fichier (CLAUDE.md) prévaut**.
 
@@ -53,6 +53,7 @@ Contrat cœur ↔ jeu : `G()?.init(TT)` (avant `S()?.init`), `isOn()`, `toggle()
 | `id` | Nom | Groupe | Type | Départ | + par série | Pause | Étoiles (cumul 1 → 5) | Badges dédiés |
 |---|---|---|---|---|---|---|---|---|
 | `tractions` | Tractions | force | reps | 1 | +1 | 90 s | 50/250/750/2000/5000 | séries de 5/10/15/20, séances de 30/50/100, cumul 100/500/1000/5000, 10 séances (12) |
+| `australiennes` | Tractions australiennes (barre basse) | force | reps | 8 | +0 | 90 s | 50/250/750/1500/3000 | séries 10/20, séances 50/100, cumul 250/1000/3000, 10 séances (8) |
 | `pompes` | Pompes | force | reps | 10 | +0 | 90 s | 100/500/1500/3000/5000 | séances de 50/100/150, cumul 500/1000/5000, 10 séances (7) |
 | `deadhang` | Dead hang | force | timed | 20 s | +10 s | 90 s | 2/10/30 min, 1 h, 2 h | tenir 30 s → 2 min, 5 min en une séance, 30 min au total, 10 séances (8) |
 | `lsit` | L-sit hang | force | timed | 5 s | +5 s | 90 s | 1/5/15/30 min, 1 h | tenir 10 s → 1 min, 1 min en une séance, 10 min au total, 10 séances (9) |
@@ -78,7 +79,7 @@ Contrat cœur ↔ jeu : `G()?.init(TT)` (avant `S()?.init`), `isOn()`, `toggle()
 
 **Séries des étirements** : `sets` par défaut = **1** (tenue unique), **2** pour ceux qui se font d'un côté puis de l'autre (hanches, cou, triceps, torsion, quadriceps, mollets, pigeon) ; la séance s'arrête seule. Un `sets: 0` relu depuis `tt.exercises` (ancien défaut « libre ») est remplacé par ce défaut pour le groupe `stretch`.
 
-Badges généraux (sans `ex`, 17) : séances 1/10/25/50/100, séances d'affilée 3/7/14/30 (stat `streak`), jours d'entraînement 30/100, séance avant 8 h, après 22 h, essayer tous les exercices, 3 puis 10 exercices le même jour, séance de 20 min. Badges d'échauffement (`ex: 'echauffement'`, 3) : 1, 10 et 50 échauffements. **Badges des boss** (`ex: 'base'`, 10, un par planète, statistiques fournies par `TTGame.badgeStats()`). **Total : 247 badges**, dont 237 affichés tant que le mode spatial n'a jamais été activé (`visibleBadges()`).
+Badges généraux (sans `ex`, 17) : séances 1/10/25/50/100, séances d'affilée 3/7/14/30 (stat `streak`), jours d'entraînement 30/100, séance avant 8 h, après 22 h, essayer tous les exercices, 3 puis 10 exercices le même jour, séance de 20 min. Badges d'échauffement (`ex: 'echauffement'`, 3) : 1, 10 et 50 échauffements. **Badges des boss** (`ex: 'base'`, 10, un par planète, statistiques fournies par `TTGame.badgeStats()`). **Total : 255 badges**, dont 245 affichés tant que le mode spatial n'a jamais été activé (`visibleBadges()`).
 
 Tous les exercices comptent de la même façon, **étirements compris** (flamme, points, « Explorateur » = tous les exercices essayés, « Grand chelem » = 10 exercices différents le même jour : choix assumé).
 
@@ -98,6 +99,9 @@ Décrits par la table `FIELDS` (clé, bornes, libellé) : la page est générée
 | `prep` | préparation (s), exercices tenus | 1 à 60 |
 
 Avec `sets > 0`, la séance se termine seule après la dernière série (validée, tenue ou lâchée), sans pause : `setDone()` → `saveSession()` (ne jamais passer par `finish()`, qui compterait une série de plus en reps). Affichage « Série 2 / 5 » (`setLabel()`). « Fin de l'exercice » et « Je n'ai pas réussi » permettent d'arrêter avant.
+
+### Mode série / incrémental
+À la première ouverture d'un exercice dont `inc > 0`, une carte (`#modeCard`) demande : **Série** (objectif constant, `inc` traité comme 0) ou **Incrémental** (+`inc` par série). Choix mémorisé dans `tt.ui.modes`, jamais dans les réglages ; ligne « Mode : … · Changer » (`#modeLine`) pour le redemander (refusé en cours de séance). `inc = 0` → toujours constant, aucune question. `modeOf()` / `incFor()` / `repsFor()` ; le bouton principal est inactif tant que la carte est affichée. L'historique et les réglages gardent `inc` tel quel.
 
 ### Types d'exercice
 - `type: 'reps'` (Tractions, Pompes) : on compte des répétitions. `start`/`inc` en reps (`inc: 0` = séries constantes).
@@ -214,7 +218,7 @@ Implémenté dans `social.js` + `supabase/schema.sql`. Mise en ligne : `SETUP.md
 | Clé | Contenu |
 |---|---|
 | `tt.exercises` | `[{ id, name, type, unit, start, inc, sets, rest, prep? }]` — `rest`/`prep` en secondes. Seuls `start`/`inc`/`sets`/`rest`/`prep` sont relus ; le reste vient de `DEFAULT_EX` |
-| `tt.ui` | `{ groups: { idGroupe: true si replié }, histOpen? }` — état des groupes de l'accueil (absent = Force ouverte, le reste replié) ; `histOpen` = true si les sessions plus anciennes de l'historique sont dépliées (absent = repliées) |
+| `tt.ui` | `{ groups: { idGroupe: true si replié }, histOpen?, modes?: { idExercice: 'serie' \| 'incr' } }` — état des groupes de l'accueil (absent = Force ouverte, le reste replié) ; `histOpen` = true si les sessions plus anciennes de l'historique sont dépliées (absent = repliées) ; `modes` = mode choisi par exercice (voir « Mode série / incrémental ») |
 | `tt.active` | `id` du dernier exercice ouvert |
 | `tt.history` | `[{ date, exId, name, sets, reps, best, list, dur }]` — plus récent en premier. `reps` = total de la séance, `best` = meilleure série, `list` = valeur de chaque série (reps ou secondes selon le type). `date` en ms, `dur` en s. `id` = UUID déterministe (`sessionId()` = hash de `date` + `exId`/`name`) |
 | `tt.badges` | `{ idBadge: date de déblocage }` — conservé même si l'historique est effacé |
