@@ -430,6 +430,7 @@ module.exports = [
     run: async ({ check, $, text, click, sleep, stored }) => {
       click('#planStart'); await sleep(100);
       check(text('#guideBar').includes('exercice 1 / 4') && text('#goKicker').includes('Série 1 / 3'), '3 séries malgré le réglage à 5');
+      check($('#exStats').hidden && $('#exProgress').hidden, 'page allégée pendant la séance guidée');
       click('#mainBtn'); click('#mainBtn'); click('#mainBtn'); click('#mainBtn'); click('#mainBtn'); await sleep(100);
       check(text('#exTitle') === 'Pompes' && !$('#restPanel').hidden, 'exercice suivant, en récup');
       check(stored('tt.history')[0].sets === 3, 'tractions enregistrées');
@@ -442,6 +443,7 @@ module.exports = [
       check(stored('tt.exercises').filter(x => ['tractions', 'pompes', 'squats'].includes(x.id)).every(x => x.sets === 5), 'réglages inchangés');
       location.hash = '#/ex/pompes'; await sleep(100);
       check($('#guideBar').hidden && text('#goKicker').includes('/ 5'), 'page normale : réglage perso');
+      check(!$('#exStats').hidden && !$('#exProgress').hidden, 'page normale : statistiques affichées');
     },
   },
   {
@@ -470,6 +472,51 @@ module.exports = [
     run: async ({ check, text }) => {
       check(text('#goKicker').includes('Série 1 / 4') && text('#goKicker').includes('côté gauche'), '4 séries, côté annoncé');
       check(text('#guideTip').includes('gilet lesté'), 'conseil de lest');
+    },
+  },
+  {
+    name: 'seance-recap', hash: '#/seance',
+    seed: guided({ 'tt.game': { v: 2, on: true, startedAt: 1, spent: { metal: 0, energy: 0, science: 0 }, buildings: { mine: [], centrale: [], labo: [], chantier: [] }, ships: {}, planets: {}, battles: { won: 0, lost: 0 }, assaults: null, scores: {}, tier: 0, tierScore: 0 } }),
+    run: async ({ check, $, $$, text, click, sleep, stored }) => {
+      click('#planStart'); await sleep(100);
+      click('#mainBtn'); click('#mainBtn'); click('#mainBtn'); click('#mainBtn'); click('#mainBtn'); await sleep(100);
+      click('#guideSkip'); click('#guideSkip'); await sleep(100);
+      click('#mainBtn'); await sleep(3500); click('#mainBtn'); await sleep(3500); click('#mainBtn'); await sleep(3500);
+      check(location.hash === '#/seance' && !$('#planRecap').hidden, 'récap global');
+      check($$('#planRecapList li').length === 2, 'les 2 exercices faits');
+      check(text('#planRecapGame').includes('⛏') && text('#planRecapGame').includes('⚡'), 'gains additionnés');
+      check(!stored('tt.guided'), 'séance terminée');
+      location.hash = '#/'; await sleep(100);
+      location.hash = '#/seance'; await sleep(100);
+      check($('#planRecap').hidden && !$('#planIntro').hidden, 'au retour : nouvelle composition');
+    },
+  },
+  {
+    name: 'capture-seance-recap', shotOnly: true, height: 1000, hash: '#/seance', seed: guided(),
+    run: async ({ click, sleep }) => {
+      click('#planStart'); await sleep(100);
+      click('#mainBtn'); click('#mainBtn'); click('#mainBtn'); click('#mainBtn'); click('#mainBtn'); await sleep(100);
+      click('#guideSkip'); click('#mainBtn'); click('#mainBtn'); await sleep(100);
+      click('#guideSkip'); click('#guideSkip'); await sleep(100);
+    },
+  },
+  {
+    name: 'seance-tout-passer', hash: '#/seance', seed: guided(),
+    run: async ({ check, $, text, click, sleep, stored }) => {
+      click('#planStart'); await sleep(100);
+      for (let i = 0; i < 4; i++) { click('#guideSkip'); await sleep(60); }
+      check(text('#planRecap').includes('rien n\'est enregistré') && !(stored('tt.history') || []).length, 'rien enregistré');
+    },
+  },
+  {
+    name: 'seance-echauffement', hash: '#/seance', seed: () => ({}),
+    run: async ({ check, text, click, sleep }) => {
+      click('#planWarm'); await sleep(100);
+      click('#warmStart'); await sleep(200);
+      click('#warmStop'); await sleep(100);
+      check(text('#warmDone').includes('Continuer la séance du jour'), 'retour proposé');
+      click('#warmDone'); await sleep(100);
+      check(location.hash === '#/seance', 'de retour sur la séance du jour');
     },
   },
 ];

@@ -544,8 +544,9 @@
   .plan-list small { display: block; color: var(--muted); }
   .plan-list b { font-family: var(--display); font-size: 1.4rem; text-transform: uppercase; }
   .plan-list .mark { color: var(--go); font-weight: 700; white-space: nowrap; }
+  .plan-time { color: var(--muted); margin: 0; }
   .guide-bar { text-align: center; padding: 14px 20px; border-color: rgba(61, 255, 138, .4); }
-  .guide-bar[hidden] { display: none; }
+  .guide-bar[hidden], #exProgress[hidden], #exStats[hidden] { display: none; }
   .guide-next { margin: 4px 0 8px; color: var(--muted); }
   .guide-tip { margin: 0 0 10px; color: var(--gold); font-weight: 600; }
 
@@ -916,6 +917,22 @@
         <button class="btn-ghost" id="planWarm">Échauffement d'abord</button>
         <button class="btn-link" id="planNew">Nouvelle séance</button>
       </div>
+    </section>
+
+    <section class="card recap" id="planRecap" hidden>
+      <div class="kicker">Séance du jour</div>
+      <h2 id="planRecapMsg"></h2>
+      <ol class="plan-list" id="planRecapList"></ol>
+      <p class="plan-time" id="planRecapTime"></p>
+      <div class="ribbons" id="planRecapRecords"></div>
+      <div class="new-badges" id="planBadgesWrap" hidden>
+        <div class="kicker">Badges débloqués</div>
+        <div class="badges" id="planBadges"></div>
+      </div>
+      <div class="streak-line" id="planRecapStreak"></div>
+      <div id="planRecapGame"></div>
+      <div id="planRecapSocial"></div>
+      <div class="actions"><button class="btn-go" id="planDone">Retour à l'accueil</button></div>
     </section>
   </div>
 
@@ -1901,6 +1918,10 @@
     recapGame: $('recapGame'), warmRecapGame: $('warmRecapGame'),
     planView: $('planView'), planBanner: $('planBanner'), planBannerState: $('planBannerState'), planList: $('planList'),
     planStart: $('planStart'), planWarm: $('planWarm'), planNew: $('planNew'),
+    planIntro: $('planIntro'), planRecap: $('planRecap'), planRecapMsg: $('planRecapMsg'), planRecapList: $('planRecapList'),
+    planRecapTime: $('planRecapTime'), planRecapRecords: $('planRecapRecords'), planBadgesWrap: $('planBadgesWrap'),
+    planBadges: $('planBadges'), planRecapStreak: $('planRecapStreak'), planRecapGame: $('planRecapGame'),
+    planRecapSocial: $('planRecapSocial'),
   };
 
   const RING_C = 2 * Math.PI * 90;
@@ -1955,11 +1976,38 @@
   let draft = null; // composition proposée, avant de commencer
   const resumable = () => GD()?.resumable(store.get(PLAN_KEY, null), Date.now()) ?? null;
 
+  let finishedRun = null; // séance qui vient de se terminer : son récap s'affiche une seule fois
+  let afterWarm = false;  // échauffement lancé depuis la séance du jour : y revenir ensuite
+
   function showPlan() {
     leaveSession();
-    renderPlan();
+    afterWarm = false;
+    el.planIntro.hidden = !!finishedRun;
+    el.planRecap.hidden = !finishedRun;
+    if (finishedRun) renderPlanRecap(finishedRun); else renderPlan();
+    finishedRun = null;
     setView('plan');
     document.title = 'Séance du jour — ' + baseTitle;
+  }
+
+  function renderPlanRecap(run) {
+    const entries = run.done.map(id => history.find(h => h.id === id)).filter(Boolean);
+    const any = entries.length > 0;
+    el.planRecapMsg.textContent = any ? 'Séance du jour terminée 💪' : 'Aucune série validée : rien n\'est enregistré.';
+    el.planRecapList.innerHTML = entries.map(h => {
+      const e = exById(h.exId);
+      return `<li><div class="txt"><b>${escapeHtml(e.name)}</b></div>` +
+        `<span class="mark">${escapeHtml(fmtVal(e, h.reps))} · ${plural(h.sets, 'série')}</span></li>`;
+    }).join('');
+    el.planRecapTime.textContent = any ? `Durée : ${fmt(Math.round((entries[entries.length - 1].date - run.startedAt) / 1000))}` : '';
+    el.planRecapRecords.innerHTML = run.records.map(r => `<div class="ribbon">${escapeHtml(r)}</div>`).join('');
+    const fresh = run.badges.map(id => BADGES.find(b => b.id === id)).filter(Boolean);
+    el.planBadgesWrap.hidden = !fresh.length;
+    el.planBadges.innerHTML = fresh.map(b => badgeHtml(b)).join('');
+    el.planRecapStreak.textContent = any ? `🔥 ${streakLabel(streak().count)}` : '';
+    if (any && S()) S().renderRecap(el.planRecapSocial); else el.planRecapSocial.innerHTML = '';
+    el.planRecapGame.innerHTML = '';
+    if (any) G()?.renderRecap(el.planRecapGame, run.done);
   }
 
   function renderPlan() {
@@ -1984,6 +2032,7 @@
     if (!resumable()) {
       const now = Date.now();
       store.set(PLAN_KEY, { ids: draft || GD().compose(history), i: 0, at: now, startedAt: now, done: [], badges: [], records: [] });
+      draft = null;
     }
     location.hash = GO_HASH;
   }
@@ -2001,6 +2050,7 @@
 
   function renderGuide() {
     $('guideBar').hidden = !guided;
+    el.exProgress.hidden = el.exStats.hidden = !!guided; // le bouton principal reste à l'écran
     if (!guided) return;
     const next = guided.ids.slice(guided.i + 1).map(id => exById(id).name);
     $('guideStep').textContent = `Séance du jour · exercice ${guided.i + 1} / ${guided.ids.length}`;
@@ -2019,7 +2069,8 @@
     if (entryId) startCountdown('rest', rest * 1000);
   }
 
-  function finishGuided() {
+  function finishGuided(run) {
+    finishedRun = run;
     guided = null;
     store.set(PLAN_KEY, null);
     location.hash = PLAN_HASH;
@@ -2066,6 +2117,7 @@
   function showHome() {
     leaveSession();
     draft = null;
+    afterWarm = false;
     renderHome();
     setView('home');
     document.title = baseTitle;
@@ -2662,6 +2714,7 @@
     if (warm.saved && S()) S().renderRecap(el.warmRecapSocial); else el.warmRecapSocial.innerHTML = '';
     el.warmRecapGame.innerHTML = '';
     G()?.renderRecap(el.warmRecapGame, savedId);
+    $('warmDone').textContent = afterWarm ? 'Continuer la séance du jour →' : 'Choisir un exercice';
     showWarmPanel(el.warmRecap);
     window.scrollTo(0, 0);
     if (fresh.length) confetti();
@@ -3312,7 +3365,7 @@
   el.planBanner.addEventListener('click', () => { location.hash = PLAN_HASH; });
   $('planBack').addEventListener('click', () => { location.hash = '#/'; });
   el.planStart.addEventListener('click', startPlan);
-  el.planWarm.addEventListener('click', () => { location.hash = WARM_HASH; });
+  el.planWarm.addEventListener('click', () => { afterWarm = true; location.hash = WARM_HASH; });
   el.planNew.addEventListener('click', () => {
     if (!confirm('Abandonner la séance en cours et en composer une nouvelle ? Ce qui est fait reste enregistré.')) return;
     store.set(PLAN_KEY, null);
@@ -3329,7 +3382,8 @@
   el.caliBanner.addEventListener('click', () => { location.hash = CALI_HASH; });
   el.stretchBanner.addEventListener('click', () => { location.hash = ROUTINE_HASH; });
   $('warmBack').addEventListener('click', () => { location.hash = '#/'; });
-  $('warmDone').addEventListener('click', () => { location.hash = '#/'; });
+  $('warmDone').addEventListener('click', () => { location.hash = afterWarm ? PLAN_HASH : '#/'; });
+  $('planDone').addEventListener('click', () => { location.hash = '#/'; });
   $('warmStart').addEventListener('click', startWarmup);
   $('warmAgain').addEventListener('click', warmIntro);
   $('warmSkip').addEventListener('click', warmSkip);
@@ -3435,7 +3489,7 @@
   function refresh() {
     if (view === 'home') renderHome();
     else if (view === 'badges') renderBadges();
-    else if (view === 'plan') renderPlan();
+    else if (view === 'plan') { if (el.planRecap.hidden) renderPlan(); else S()?.renderRecap(el.planRecapSocial); }
     else if (view === 'base') G()?.render(el.baseRoot);
     else if (view === 'friends') S()?.renderFriends(el.friendsRoot);
     else if (view === 'ex' && session && session.phase === 'done') S()?.renderRecap(el.recapSocial);

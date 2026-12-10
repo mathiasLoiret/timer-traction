@@ -486,14 +486,23 @@
     return `${RES[res].icon} Rapporte ${of} · ${PER_SET} par série`;
   }
 
-  // Gain d'une séance, dans son récap
-  function renderRecap(el, sessionId) {
+  // Gains d'une séance (ou de plusieurs : séance du jour), dans le récap
+  function renderRecap(el, sessionIds) {
     if (!el) return;
-    const g = isOn() && sessionId ? earnings().bySession.get(sessionId) : null;
-    if (!g) { el.innerHTML = ''; return; }
-    const exercise = TT.history.find(h => h.id === sessionId)?.exId !== 'echauffement';
+    const bySession = isOn() ? earnings().bySession : null;
+    const ids = [].concat(sessionIds || []).filter(id => bySession?.has(id));
+    if (!ids.length) { el.innerHTML = ''; return; }
+    const sums = {};
+    for (const id of ids) {
+      const g = bySession.get(id);
+      sums[g.res] = (sums[g.res] || 0) + g.amount;
+    }
+    const gains = Object.keys(sums)
+      .map(res => (sums[res] ? `+${sums[res]} ${RES[res].icon} ${RES[res].name}` : `${RES[res].icon} Plafond du jour atteint`))
+      .join(' · ');
+    const exercise = ids.some(id => TT.history.find(h => h.id === id)?.exId !== 'echauffement');
     const ready = exercise ? assaults() : 0;
-    el.innerHTML = `<div class="g-gain"><b>${g.amount ? `+${g.amount} ${RES[g.res].icon} ${RES[g.res].name}` : `${RES[g.res].icon} Plafond du jour atteint`}</b>` +
+    el.innerHTML = `<div class="g-gain"><b>${gains}</b>` +
       (ready ? `<span class="g-assault">⚔ Assaut disponible (${ready} / ${MAX_ASSAULTS})</span>` : '') +
       `<a href="#/base">${ready ? 'Combattre' : 'Voir ma base'} →</a></div>`;
   }
