@@ -544,6 +544,10 @@
   .plan-list small { display: block; color: var(--muted); }
   .plan-list b { font-family: var(--display); font-size: 1.4rem; text-transform: uppercase; }
   .plan-list .mark { color: var(--go); font-weight: 700; white-space: nowrap; }
+  .guide-bar { text-align: center; padding: 14px 20px; border-color: rgba(61, 255, 138, .4); }
+  .guide-bar[hidden] { display: none; }
+  .guide-next { margin: 4px 0 8px; color: var(--muted); }
+  .guide-tip { margin: 0 0 10px; color: var(--gold); font-weight: 600; }
 
   .fig { width: 100%; height: auto; display: block; }
   .fig .limb { fill: none; stroke: var(--text); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
@@ -1000,6 +1004,17 @@
       <h1 id="exTitle">Exercice</h1>
       <button class="btn-link" id="exSettingsBtn" style="min-width:96px">⚙ Réglages</button>
     </div>
+
+    <!-- Séance du jour en cours (mode guidé) -->
+    <section class="card guide-bar" id="guideBar" hidden>
+      <div class="kicker" id="guideStep"></div>
+      <p class="guide-next" id="guideNext"></p>
+      <p class="guide-tip" id="guideTip" hidden>Facile pour toi ? Essaie avec un gilet lesté ou un poids.</p>
+      <div class="actions">
+        <button class="btn-ghost" id="guideSwap">Autre exercice</button>
+        <button class="btn-link" id="guideSkip">Passer cet exercice</button>
+      </div>
+    </section>
 
     <p class="ex-resource" id="exResource" hidden></p>
     <p class="mode-line" id="modeLine" hidden></p>
@@ -1905,9 +1920,12 @@
     const id = m ? decodeURIComponent(m[1]) : null;
     const target = id && exercises.some(e => e.id === id) ? id : null;
 
-    if (view === 'ex' && target === activeId) return; // déjà affiché
-    if (view === 'ex' && sessionInProgress() && !confirm('Une séance est en cours. L\'abandonner ?')) {
-      location.hash = exHash(activeId); // annule la navigation
+    if (view === 'ex' && (guided ? location.hash === GO_HASH : target === activeId)) return; // déjà affiché
+    const interrupted = guided ? sessionInProgress() || guided.done.length > 0 : sessionInProgress();
+    if (view === 'ex' && interrupted && !confirm(guided
+      ? 'La séance du jour est en cours. La quitter ? Ce qui est fait reste enregistré.'
+      : 'Une séance est en cours. L\'abandonner ?')) {
+      location.hash = guided ? GO_HASH : exHash(activeId); // annule la navigation
       return;
     }
     const toKind = location.hash === WARM_HASH && W() ? 'warm' : location.hash === CALI_HASH && W()?.CALI ? 'calis' : location.hash === ROUTINE_HASH && stretchMoves() ? 'stretch' : null;
@@ -1917,7 +1935,11 @@
       return;
     }
     const set = location.hash.match(/^#\/reglages(?:\/(.+))?$/);
-    if (target) showExercise(target);
+    if (target) { guided = null; showExercise(target); }
+    else if (location.hash === GO_HASH && GD()) {
+      const run = resumable();
+      if (run) showGuided(run); else location.hash = PLAN_HASH;
+    }
     else if (toKind) showWarmup(toKind);
     else if (set) showSettings(set[1] && decodeURIComponent(set[1]));
     else if (location.hash === '#/badges') showBadges();
@@ -1966,6 +1988,57 @@
     location.hash = GO_HASH;
   }
 
+  // ---------- Séance du jour : enchaînement sur la page exercice ----------
+  let guided = null; // séance du jour en cours (null = mode normal)
+  const setsOf = () => (guided ? GD().setsFor(activeId) : active().sets);
+  const sideLabel = n => { const s = guided ? GD().side(activeId, n) : ''; return s ? ` · côté ${s}` : ''; };
+
+  function showGuided(run) {
+    leaveSession();
+    guided = run;
+    showExercise(guided.ids[guided.i]);
+  }
+
+  function renderGuide() {
+    $('guideBar').hidden = !guided;
+    if (!guided) return;
+    const next = guided.ids.slice(guided.i + 1).map(id => exById(id).name);
+    $('guideStep').textContent = `Séance du jour · exercice ${guided.i + 1} / ${guided.ids.length}`;
+    $('guideNext').textContent = next.length ? `Ensuite : ${next.join(', ')}` : 'Dernier exercice !';
+    $('guideSwap').hidden = !(session.reps.length === 0 && (session.phase === 'go' || session.phase === 'rest'));
+    $('guideTip').hidden = !GD().tip(activeId, history);
+  }
+
+  // Exercice suivant ; si une séance vient d'être enregistrée, la récup s'écoule sur sa page
+  function advance(entryId, rest) {
+    guided.i++;
+    guided.at = Date.now();
+    if (guided.i >= guided.ids.length) return finishGuided(guided);
+    store.set(PLAN_KEY, guided);
+    showExercise(guided.ids[guided.i]);
+    if (entryId) startCountdown('rest', rest * 1000);
+  }
+
+  function finishGuided() {
+    guided = null;
+    store.set(PLAN_KEY, null);
+    location.hash = PLAN_HASH;
+  }
+
+  function guideSwap() {
+    stopTimer();
+    guided.ids = GD().swap(guided.ids, guided.i, history);
+    guided.at = Date.now();
+    store.set(PLAN_KEY, guided);
+    showExercise(guided.ids[guided.i]);
+  }
+
+  // Les séries déjà validées sont gardées
+  function guideSkip() {
+    if (session.reps.length) saveSession();
+    else advance(null);
+  }
+
   function setView(name) {
     view = name;
     el.homeView.hidden = name !== 'home';
@@ -1987,6 +2060,7 @@
     stopDemo();
     session = null;
     warm = null;
+    guided = null;
   }
 
   function showHome() {
@@ -2129,9 +2203,9 @@
   }
 
   // Nombre de séries fixé (sets > 0) et atteint
-  const targetReached = () => active().sets > 0 && session.reps.length >= active().sets;
+  const targetReached = () => setsOf() > 0 && session.reps.length >= setsOf();
   // « 2 » ou « 2 / 5 »
-  const setLabel = n => (active().sets ? `${n} / ${active().sets}` : String(n));
+  const setLabel = n => (setsOf() ? `${n} / ${setsOf()}` : String(n));
 
   function setDone(r) {
     const ev = recordSet(r);
@@ -2312,6 +2386,16 @@
     const p = session.prev;
     const recSession = p.sessions > 0 && total > p.bestSession;
     const recSet = p.sessions > 0 && best > p.bestSet;
+    if (guided) {
+      guided.done.push(entry.id);
+      guided.badges.push(...fresh.map(b => b.id));
+      if (recSession) guided.records.push(`🏆 ${ex.name} : record de séance, ${fmtVal(ex, total)}`);
+      if (recSet) guided.records.push(`⚡ ${ex.name} : meilleure série, ${fmtVal(ex, best)}`);
+      toast(`✓ ${ex.name} : ${fmtVal(ex, total)}`);
+      fresh.forEach(b => toast(`🏅 Badge débloqué : ${b.name}`));
+      if (recSession || recSet || fresh.length) confetti();
+      return advance(entry.id, ex.rest);
+    }
     renderRecap({ list, total, best, dur, p, recSession, recSet, fresh });
     G()?.renderRecap(el.recapGame, entry.id);
     if (recSession || recSet || fresh.length) confetti();
@@ -2647,7 +2731,7 @@
     if (!resting) el.stage.classList.remove('danger');
 
     // Panneau GO
-    el.goKicker.textContent = `Série ${setLabel(session.set)} · ${timed ? 'Prêt·e ?' : 'GO !'}`;
+    el.goKicker.textContent = `Série ${setLabel(session.set)} · ${timed ? 'Prêt·e ?' : 'GO !'}${sideLabel(session.set)}`;
     el.goNum.textContent = timed ? fmtNum(ex, reps).replace(' s', '') : reps;
     el.goUnit.textContent = timed ? (reps < 60 ? 'secondes' : 'minutes') : reps > 1 ? unitPlural(ex) : unitOf(ex);
 
@@ -2657,11 +2741,11 @@
     el.nextLabel.textContent =
       phase === 'prep' ? `Série ${setLabel(session.set)} · objectif ${fmtVal(ex, reps)}`
       : phase === 'hold' ? `Objectif ${fmtVal(ex, reps)}`
-      : `Ensuite : série ${setLabel(session.set)} · ${fmtVal(ex, reps)}`;
+      : `Ensuite : série ${setLabel(session.set)} · ${fmtVal(ex, reps)}${sideLabel(session.set)}`;
 
     // Boutons
     const labels = {
-      go: timed ? 'Lancer ▶' : ex.sets && session.set >= ex.sets ? 'Dernière série ✓' : 'Série terminée ✓',
+      go: timed ? 'Lancer ▶' : setsOf() && session.set >= setsOf() ? 'Dernière série ✓' : 'Série terminée ✓',
       prep: 'Annuler le départ',
       hold: ex.drop,
       rest: 'Passer la pause ⏭',
@@ -2678,14 +2762,15 @@
     el.coach.textContent = session.coach;
     el.hint.innerHTML = timed
       ? `<kbd>Espace</kbd> action principale · ${ex.prep} s de préparation avec décompte sonore, puis bips de départ et de fin`
-      : `<kbd>Espace</kbd> action principale · ` + (ex.sets
-        ? `la séance se termine après la série ${ex.sets}`
+      : `<kbd>Espace</kbd> action principale · ` + (setsOf()
+        ? `la séance se termine après la série ${setsOf()}`
         : `après ta dernière série, « Fin de l'exercice » la compte automatiquement`);
 
     // Progression
     el.liveTotal.textContent = fmtNum(ex, totalReps());
     el.liveTotalLabel.textContent = `${timed ? ex.held : unitPlural(ex)} · ${plural(session.reps.length, 'série')}`;
     renderStairs(el.stairs, session.reps, reps);
+    renderGuide();
 
     if (counting) update();
   }
@@ -3222,6 +3307,8 @@
   $('exSettingsBtn').addEventListener('click', () => { location.hash = '#/reglages/' + encodeURIComponent(activeId); });
   $('sumBadgesLink').addEventListener('click', () => { location.hash = '#/badges'; });
   window.addEventListener('hashchange', route);
+  $('guideSwap').addEventListener('click', guideSwap);
+  $('guideSkip').addEventListener('click', guideSkip);
   el.planBanner.addEventListener('click', () => { location.hash = PLAN_HASH; });
   $('planBack').addEventListener('click', () => { location.hash = '#/'; });
   el.planStart.addEventListener('click', startPlan);

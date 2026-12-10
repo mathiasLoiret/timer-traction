@@ -51,6 +51,11 @@ const fakeServer = `
 `;
 const social = { seed: base({ planets: { caillou: 1 }, scores: { caillou: 5 } }), before: fakeServer, without: ['config.js'] };
 
+// Séance du jour : exercices rapides (1 rep ou 1 s), avec un réglage perso de 5 séries
+const guided = (over = {}) => `() => Object.assign({
+  'tt.exercises': ['tractions', 'pompes', 'squats', 'planche', 'australiennes'].map(id => ({ id, start: 1, inc: 0, sets: 5, rest: 1, prep: 1 })),
+}, ${JSON.stringify(over)})`;
+
 module.exports = [
   {
     name: 'base-vivante', hash: '#/base',
@@ -418,6 +423,53 @@ module.exports = [
       check($$('#planList li')[0].textContent.includes('Tractions australiennes'), 'autre exercice');
       click('#planStart'); await sleep(100);
       check(location.hash === '#/seance/go' && stored('tt.guided').ids[0] === 'australiennes', 'séance démarrée');
+    },
+  },
+  {
+    name: 'seance-enchainement', hash: '#/seance', seed: guided(),
+    run: async ({ check, $, text, click, sleep, stored }) => {
+      click('#planStart'); await sleep(100);
+      check(text('#guideBar').includes('exercice 1 / 4') && text('#goKicker').includes('Série 1 / 3'), '3 séries malgré le réglage à 5');
+      click('#mainBtn'); click('#mainBtn'); click('#mainBtn'); click('#mainBtn'); click('#mainBtn'); await sleep(100);
+      check(text('#exTitle') === 'Pompes' && !$('#restPanel').hidden, 'exercice suivant, en récup');
+      check(stored('tt.history')[0].sets === 3, 'tractions enregistrées');
+      check($('#guideSwap').hidden === false, 'autre exercice possible avant la 1re série');
+      click('#guideSkip'); await sleep(100);
+      check(text('#exTitle') === 'Squats' && stored('tt.history').length === 1, 'passer sans rien enregistrer');
+      click('#mainBtn'); click('#mainBtn'); await sleep(50);
+      click('#guideSkip'); await sleep(100);
+      check(stored('tt.history').length === 2 && stored('tt.history')[0].sets === 1, 'passer garde la série faite');
+      check(stored('tt.exercises').filter(x => ['tractions', 'pompes', 'squats'].includes(x.id)).every(x => x.sets === 5), 'réglages inchangés');
+      location.hash = '#/ex/pompes'; await sleep(100);
+      check($('#guideBar').hidden && text('#goKicker').includes('/ 5'), 'page normale : réglage perso');
+    },
+  },
+  {
+    name: 'seance-reprise', hash: '#/seance', seed: guided(),
+    run: async ({ check, $, text, click, sleep, stored, step, reload }) => {
+      if (!step) {
+        click('#planStart'); await sleep(100);
+        click('#guideSkip'); await sleep(100);
+        await reload();
+      }
+      check(location.hash === '#/seance/go' && text('#exTitle') === 'Pompes', 'rechargement : même exercice');
+      location.hash = '#/'; await sleep(100);
+      check(text('#planBannerState').includes('Reprendre'), 'reprise proposée sur l\'accueil');
+      const s = stored('tt.guided'); s.at -= 2 * 3600e3; localStorage.setItem('tt.guided', JSON.stringify(s));
+      location.hash = '#/seance/go'; await sleep(100);
+      check(location.hash === '#/seance' && text('#planStart').includes('Commencer'), 'après 1 h : nouvelle séance');
+    },
+  },
+  {
+    name: 'seance-lateral-et-lest', hash: '#/seance/go',
+    seed: () => ({
+      'tt.guided': { ids: ['tractions', 'pompes', 'squats', 'lateral'], i: 3, at: Date.now(), startedAt: Date.now() },
+      'tt.history': [{ date: Date.now() - 864e5, exId: 'lateral', name: 'Gainage latéral', sets: 4, reps: 180, best: 45, list: [45, 45, 45, 45], dur: 200 }],
+      'tt.ui': { modes: { lateral: 'serie' } },
+    }),
+    run: async ({ check, text }) => {
+      check(text('#goKicker').includes('Série 1 / 4') && text('#goKicker').includes('côté gauche'), '4 séries, côté annoncé');
+      check(text('#guideTip').includes('gilet lesté'), 'conseil de lest');
     },
   },
 ];
