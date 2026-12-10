@@ -2283,6 +2283,7 @@
     timer.endAt = Date.now() + ms;
     timer.remainingWhenPaused = null;
     timer.lastBeep = null;
+    timer.tens = 0;
     render();
     runTick();
   }
@@ -2358,7 +2359,18 @@
       timer.lastBeep = secs;
       tick();
     }
+    if (session.phase === 'hold') holdBeeps(r);
     if (r <= 0) cfg.end();
+  }
+
+  // Pendant une tenue : à 10 s un bip, à 20 s deux, etc. Dans les 3 dernières secondes, le décompte prime.
+  function holdBeeps(r) {
+    if (timer.remainingWhenPaused !== null || r <= 3000) return;
+    const n = Math.floor((timer.total - r) / 10000);
+    if (n > timer.tens) {
+      timer.tens = n;
+      tensTone(n);
+    }
   }
 
   function endRest(alert) {
@@ -2577,6 +2589,7 @@
     timer.endAt = Date.now() + timer.total;
     timer.remainingWhenPaused = null;
     timer.lastBeep = null;
+    timer.tens = 0;
     renderWarmPhase();
     warmRunTick();
   }
@@ -2606,6 +2619,7 @@
       timer.lastBeep = secs;
       tick();
     }
+    if (warm.kind === 'stretch' && warm.phase === 'move') holdBeeps(r); // les étirements sont des tenues
     if (r > 0) return;
     if (warm.phase === 'prep') {
       goTone();
@@ -3320,6 +3334,7 @@
   const tick = () => playTones([[0, 660]], .1, .25);                        // décompte (bip court)
   const goTone = () => playTones([[0, 1320]], .6, .45);                     // départ : bip long aigu
   const beep = () => playTones([[0, 880], [0.3, 880], [0.6, 1320]]);      // fin (pause ou effort)
+  const tensTone = n => playTones(Array.from({ length: n }, (_, i) => [i * 0.22, 990]), .12, .35); // dizaines de secondes tenues
 
   const baseTitle = document.title;
   let blink = null;

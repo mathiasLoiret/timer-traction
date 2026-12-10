@@ -492,6 +492,32 @@ module.exports = [
     },
   },
   {
+    name: 'bips-dizaines', hash: '#/ex/planche',
+    seed: () => ({ 'tt.exercises': [{ id: 'planche', start: 32, inc: 0, sets: 3, rest: 1, prep: 1 }], 'tt.ui': { modes: { planche: 'serie' } } }),
+    // Faux audio (note chaque fréquence jouée) et horloge qu'on peut avancer
+    before: `
+      window.__tones = [];
+      window.AudioContext = class {
+        currentTime = 0; state = 'running'; destination = {};
+        createOscillator() { const o = { frequency: { value: 0 }, connect: g => g, start: () => window.__tones.push(o.frequency.value), stop() {} }; return o; }
+        createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; }
+      };
+      const realNow = Date.now.bind(Date);
+      window.__skip = 0;
+      Date.now = () => realNow() + window.__skip;
+    `,
+    run: async ({ check, click, sleep }) => {
+      const tens = () => window.__tones.filter(f => f === 990).length;
+      const skip = async s => { window.__tones.length = 0; window.__skip += s * 1000; await sleep(450); };
+      click('#mainBtn'); await sleep(1500);   // préparation (1 s) puis tenue
+      await skip(5);  check(tens() === 0, 'rien avant 10 s : ' + tens());
+      await skip(5);  check(tens() === 1, '10 s : 1 bip, reçu ' + tens());
+      await skip(2);  check(tens() === 0, 'pas répété entre deux dizaines');
+      await skip(8);  check(tens() === 2, '20 s : 2 bips, reçu ' + tens());
+      await skip(10); check(tens() === 0, '30 s sur 32 : le décompte final passe avant');
+    },
+  },
+  {
     name: 'capture-seance-recap', shotOnly: true, height: 1000, hash: '#/seance', seed: guided(),
     run: async ({ click, sleep }) => {
       click('#planStart'); await sleep(100);
