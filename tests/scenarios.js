@@ -504,8 +504,39 @@ module.exports = [
     name: 'seance-tout-passer', hash: '#/seance', seed: guided(),
     run: async ({ check, $, text, click, sleep, stored }) => {
       click('#planStart'); await sleep(100);
+      const entries = history.length;
       for (let i = 0; i < 4; i++) { click('#guideSkip'); await sleep(60); }
       check(text('#planRecap').includes('rien n\'est enregistré') && !(stored('tt.history') || []).length, 'rien enregistré');
+      check(history.length === entries, 'le récap remplace la page de séance : « précédent » n\'y retourne pas');
+      location.hash = '#/seance/go'; await sleep(100);
+      check(location.hash === '#/seance' && history.length === entries + 1, 'redirection sans nouvelle entrée d\'historique');
+    },
+  },
+  {
+    name: 'seance-quitter', hash: '#/seance', seed: guided(),
+    run: async ({ check, $, text, click, sleep, stored }) => {
+      click('#planStart'); await sleep(100);
+      click('#mainBtn'); click('#mainBtn'); click('#mainBtn'); await sleep(50);
+      location.hash = '#/reglages'; await sleep(100);
+      const h = stored('tt.history') || [];
+      check(h.length === 1 && h[0].sets === 2, 'les 2 séries validées sont enregistrées en quittant');
+      check(stored('tt.guided').i === 1 && stored('tt.guided').done[0] === h[0]?.id, 'la séance reprendra à l\'exercice suivant');
+      check(!$('#settingsView').hidden, 'on arrive bien sur la page demandée');
+      location.hash = '#/seance/go'; await sleep(100);
+      check(text('#exTitle') === 'Pompes', 'reprise');
+    },
+  },
+  {
+    name: 'seance-encouragement', hash: '#/seance/go',
+    seed: () => ({
+      'tt.guided': { ids: ['tractions', 'pompes', 'squats', 'planche'], i: 0, at: Date.now(), startedAt: Date.now() },
+      'tt.exercises': [{ id: 'tractions', start: 1, inc: 0, sets: 2, rest: 1, prep: 1 }],
+      'tt.history': [{ date: Date.now() - 864e5, exId: 'tractions', name: 'Tractions', sets: 2, reps: 2, best: 1, list: [1, 1], dur: 60 }],
+      'tt.ui': { modes: { tractions: 'serie' } },
+    }),
+    run: async ({ check, text, click, sleep }) => {
+      click('#mainBtn'); await sleep(50);
+      check(text('#coach').includes('Plus que'), 'compte sur les 3 séries de la séance, pas sur le réglage : ' + text('#coach'));
     },
   },
   {

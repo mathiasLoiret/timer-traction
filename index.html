@@ -1867,7 +1867,7 @@
     if (p.sessions && t <= p.bestSession) {
       const need = p.bestSession - t + 1;
       if (next >= need) return `🎯 La prochaine série te fait battre ton record de séance (${fmtVal(ex, p.bestSession)}) !`;
-      const twoLeft = !ex.sets || ex.sets - session.reps.length >= 2;
+      const twoLeft = !setsOf() || setsOf() - session.reps.length >= 2;
       if (twoLeft && need <= next + repsFor(session.set + 1)) return `🎯 Plus que ${fmtVal(ex, need)} pour battre ton record de séance.`;
     }
     if (p.last && t <= p.last.reps && t + next > p.last.reps) return `📈 La prochaine série et tu dépasses ta dernière séance (${fmtVal(ex, p.last.reps)}).`;
@@ -1949,6 +1949,8 @@
       location.hash = guided ? GO_HASH : exHash(activeId); // annule la navigation
       return;
     }
+    // Séance du jour quittée en plein exercice : les séries validées sont enregistrées
+    if (view === 'ex' && guided && sessionInProgress()) saveSession(true);
     const toKind = location.hash === WARM_HASH && W() ? 'warm' : location.hash === CALI_HASH && W()?.CALI ? 'calis' : location.hash === ROUTINE_HASH && stretchMoves() ? 'stretch' : null;
     if (view === 'warm' && toKind && toKind === warm?.kind) return;
     if (view === 'warm' && warmInProgress() && !confirm(warm.kind === 'stretch' ? 'Les étirements sont en cours. Les abandonner ?' : 'Un échauffement est en cours. L\'abandonner ?')) {
@@ -1959,7 +1961,7 @@
     if (target) { guided = null; showExercise(target); }
     else if (location.hash === GO_HASH && GD()) {
       const run = resumable();
-      if (run) showGuided(run); else location.hash = PLAN_HASH;
+      if (run) showGuided(run); else location.replace(PLAN_HASH); // sans piéger « précédent »
     }
     else if (toKind) showWarmup(toKind);
     else if (set) showSettings(set[1] && decodeURIComponent(set[1]));
@@ -2073,7 +2075,15 @@
     finishedRun = run;
     guided = null;
     store.set(PLAN_KEY, null);
-    location.hash = PLAN_HASH;
+    location.replace(PLAN_HASH); // « précédent » ne revient pas sur la séance terminée
+  }
+
+  // Séance quittée après des séries validées : elle reprendra à l'exercice suivant
+  function setAside() {
+    guided.i++;
+    guided.at = Date.now();
+    store.set(PLAN_KEY, guided.i < guided.ids.length ? guided : null);
+    guided = null;
   }
 
   function guideSwap() {
@@ -2418,7 +2428,8 @@
   }
 
   // Enregistre les séries validées et affiche le récap
-  function saveSession() {
+  // leaving : séance du jour quittée, on enregistre sans ouvrir l'exercice suivant
+  function saveSession(leaving) {
     stopBlink();
     stopTimer();
     session.phase = 'done';
@@ -2446,7 +2457,7 @@
       toast(`✓ ${ex.name} : ${fmtVal(ex, total)}`);
       fresh.forEach(b => toast(`🏅 Badge débloqué : ${b.name}`));
       if (recSession || recSet || fresh.length) confetti();
-      return advance(entry.id, ex.rest);
+      return leaving ? setAside() : advance(entry.id, ex.rest);
     }
     renderRecap({ list, total, best, dur, p, recSession, recSet, fresh });
     G()?.renderRecap(el.recapGame, entry.id);

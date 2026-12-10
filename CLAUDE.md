@@ -151,7 +151,7 @@ Séance corps entier sans rien choisir (bouton `#planBanner`). Conception : `doc
 - **Composition** : un exercice par famille — tirage (tractions, australiennes), poussée (pompes, piquées, déclinées, diamant ; pas de dips), jambes (squats, fentes, bulgare, pont), gainage (planche, tuck sit, superman, L-sit hang, gainage latéral) —, le **moins récemment fait** (calculé depuis l'historique, sans hasard). « Autre exercice » passe au candidat suivant (avant la première série).
 - **Pages** : `#/seance` (`#planView` : départ, puis récap global affiché une seule fois) et `#/seance/go` (page exercice en mode guidé : variable `guided`, bandeau `#guideBar`). `#/ex/<id>` reste le mode normal.
 - **Séries** : 3 (4 pour le gainage latéral, côtés alternés), via `setsOf()` — toujours l'utiliser à la place de `active().sets` dans la séance. Les réglages ne sont **jamais** modifiés ; objectifs, pauses et mode sont ceux de l'exercice.
-- **Déroulé** : chaque exercice est enregistré normalement, puis le suivant s'ouvre avec la récup déjà lancée. « Passer cet exercice » garde les séries validées.
+- **Déroulé** : chaque exercice est enregistré normalement, puis le suivant s'ouvre avec la récup déjà lancée. « Passer cet exercice » garde les séries validées, et quitter la page aussi (la séance reprend alors à l'exercice suivant).
 - **Reprise** : état dans `tt.guided`, proposé pendant 1 h (`TTGuide.GAP`) ; abîmé ou périmé → ignoré.
 - **Conseil de lest** : si la dernière séance de l'exercice avait ≥ 3 séries toutes au-dessus du seuil (`THRESHOLDS`). Rien n'est enregistré.
 
