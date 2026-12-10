@@ -407,4 +407,17 @@ module.exports = [
     name: 'capture-accueil-echauffement', shotOnly: true, height: 900, hash: '#/', seed: () => ({}),
     run: async () => {},
   },
+  {
+    name: 'seance-depart', hash: '#/', seed: () => ({}),
+    run: async ({ check, $, $$, text, click, sleep, stored }) => {
+      check(!$('#planBanner').hidden && text('#planBanner').includes('Séance du jour'), 'bouton d\'accueil');
+      click('#planBanner'); await sleep(100);
+      check(location.hash === '#/seance' && $$('#planList li').length === 4, '4 exercices proposés');
+      check(['Tractions', 'Pompes', 'Squats', 'Planche'].every((n, i) => $$('#planList li')[i].textContent.includes(n)), 'composition par défaut');
+      click('#planList [data-swap="0"]'); await sleep(50);
+      check($$('#planList li')[0].textContent.includes('Tractions australiennes'), 'autre exercice');
+      click('#planStart'); await sleep(100);
+      check(location.hash === '#/seance/go' && stored('tt.guided').ids[0] === 'australiennes', 'séance démarrée');
+    },
+  },
 ];
