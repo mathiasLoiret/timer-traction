@@ -354,6 +354,29 @@ module.exports = [
     },
   },
   {
+    name: 'mode-enfant', hash: '#/',
+    seed: () => ({ 'tt.ui': { groups: { floor: false }, modes: { tractions: 'serie' } } }),
+    run: async ({ check, $, $$, click, sleep, stored }) => {
+      const banners = () => ['#planBanner', '#warmSplit', '#stretchBanner'].map(s => getComputedStyle($(s)).display !== 'none');
+      check($('#kidToggle').getAttribute('aria-checked') === 'false' && $$('.ex-card').length === 40, 'éteint par défaut');
+      click('#kidToggle'); await sleep(100);
+      check($('#kidToggle').getAttribute('aria-checked') === 'true', 'allumé');
+      check($$('.ex-card').length === 15 && !$$('details.ex-section').length, '15 cartes sans groupes : ' + $$('.ex-card').length);
+      check(banners().every(v => !v), 'bandeaux guidés masqués');
+      const ui = stored('tt.ui');
+      check(ui.kids === true && ui.groups.floor === false && ui.modes.tractions === 'serie', 'choix mémorisé, le reste conservé');
+      click('#kidToggle'); await sleep(100);
+      check($$('.ex-card').length === 40 && $('details[data-group=floor]').open && stored('tt.ui').kids === false, 'éteint : accueil habituel');
+      check(banners().every(v => v), 'bandeaux revenus');
+    },
+  },
+  {
+    name: 'mode-enfant-memorise', hash: '#/', seed: () => ({ 'tt.ui': { kids: true } }),
+    run: async ({ check, $, $$ }) => {
+      check($('#kidToggle').getAttribute('aria-checked') === 'true' && $$('.ex-card').length === 15, 'repris au chargement');
+    },
+  },
+  {
     name: 'demos-nouveaux-exercices', hash: '#/', seed: () => ({}),
     run: async ({ check, $, sleep }) => {
       const ids = ['australiennes', 'fentes', 'bulgare', 'climbers', 'superman', 'diamant', 'declinees', 'burpees', 'lateral', 'etir-cou', 'etir-pecs',

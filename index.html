@@ -158,6 +158,7 @@
   .ex-section .ex-group { font-size: 1.4rem; margin: 0; }
   .ex-section .sum { color: var(--muted); font-size: .88rem; }
   .ex-section .ex-grid { margin-top: 12px; }
+  .kid-row { display: flex; justify-content: flex-end; margin: 4px 0 12px; }
   .ex-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   @media (max-width: 760px) { .ex-grid { grid-template-columns: minmax(0, 1fr); } }
   .ex-card {
@@ -842,6 +843,10 @@
       <span class="txt"><b>Étirements guidés</b><small id="stretchBannerInfo"></small></span>
       <span class="state" id="stretchBannerState"></span>
     </button>
+
+    <div class="kid-row">
+      <button class="game-toggle" id="kidToggle" role="switch" aria-checked="false" title="Seulement les exercices à faire avec un enfant">👨‍👦 Avec un enfant <i aria-hidden="true"></i></button>
+    </div>
 
     <div class="ex-list" id="exList"></div>
 
@@ -1963,7 +1968,7 @@
     warmSumMoves: $('warmSumMoves'), warmSumTime: $('warmSumTime'), warmBadgesWrap: $('warmBadgesWrap'),
     warmBadges: $('warmBadges'), warmStreak: $('warmStreak'), warmRecapSocial: $('warmRecapSocial'),
     friendsView: $('friendsView'), friendsRoot: $('friendsRoot'), recapSocial: $('recapSocial'), socialStatus: $('socialStatus'),
-    gameToggle: $('gameToggle'), gameBanner: $('gameBanner'), baseView: $('baseView'), baseRoot: $('baseRoot'),
+    gameToggle: $('gameToggle'), kidToggle: $('kidToggle'), gameBanner: $('gameBanner'), baseView: $('baseView'), baseRoot: $('baseRoot'),
     recapGame: $('recapGame'), warmRecapGame: $('warmRecapGame'),
     planView: $('planView'), planBanner: $('planBanner'), planBannerState: $('planBannerState'), planList: $('planList'),
     planStart: $('planStart'), planWarm: $('planWarm'), planNew: $('planNew'),
@@ -2987,11 +2992,22 @@
     el.planBanner.hidden = !GD();
     el.planBannerState.textContent = resumable() ? 'Reprendre →' : 'Commencer →';
 
-    // Groupes repliables ; l'état choisi est mémorisé (par défaut : seule la Force est ouverte)
     el.exList.innerHTML = '';
     const ui = store.get('tt.ui', {});
+    const kids = ui.kids === true;
+    el.kidToggle.setAttribute('aria-checked', String(kids));
+    if (kids) {
+      // Les routines guidées lancent d'autres exercices : masquées (renderWarmBanner les réaffiche)
+      el.planBanner.hidden = el.warmSplit.hidden = el.stretchBanner.hidden = true;
+      const grid = document.createElement('div');
+      grid.className = 'ex-grid';
+      exercises.filter(e => e.kid).forEach(e => grid.appendChild(exCard(e, computeStats(e.id))));
+      el.exList.appendChild(grid);
+    }
+
+    // Groupes repliables ; l'état choisi est mémorisé (par défaut : seule la Force est ouverte)
     const closed = ui.groups || {};
-    for (const [gid, gname] of GROUPS) {
+    for (const [gid, gname] of kids ? [] : GROUPS) {
       const list = exercises.filter(e => e.group === gid);
       if (!list.length) continue;
       const stats = list.map(e => computeStats(e.id));
@@ -3005,18 +3021,7 @@
         `<span class="sum">${plural(list.length, 'exercice')} · ★ ${stars} / ${list.length * 5} · ${plural(sessions, 'séance')}</span></summary>`;
       const grid = document.createElement('div');
       grid.className = 'ex-grid';
-      list.forEach((e, i) => {
-        const last = stats[i].last;
-        const b = document.createElement('button');
-        b.className = 'ex-card';
-        b.innerHTML =
-          `<div class="name">${escapeHtml(e.name)}</div>` +
-          `<div class="meta">${escapeHtml(cap(e.zone))}</div>` +
-          progressHtml(e, stats[i]) +
-          `<div class="last">${last ? `Dernière séance : <b>${escapeHtml(fmtVal(e, last.reps))}</b> · ${ago(last.date)}` : 'Pas encore de séance'}</div>`;
-        b.addEventListener('click', () => { location.hash = exHash(e.id); });
-        grid.appendChild(b);
-      });
+      list.forEach((e, i) => grid.appendChild(exCard(e, stats[i])));
       det.appendChild(grid);
       det.addEventListener('toggle', () => {
         const cur = store.get('tt.ui', {}), g = cur.groups || {};
@@ -3033,6 +3038,19 @@
 
     S()?.renderHomeStatus(el.socialStatus);
     renderHistory();
+  }
+
+  // Carte compacte d'un exercice sur l'accueil
+  function exCard(e, st) {
+    const b = document.createElement('button');
+    b.className = 'ex-card';
+    b.innerHTML =
+      `<div class="name">${escapeHtml(e.name)}</div>` +
+      `<div class="meta">${escapeHtml(cap(e.zone))}</div>` +
+      progressHtml(e, st) +
+      `<div class="last">${st.last ? `Dernière séance : <b>${escapeHtml(fmtVal(e, st.last.reps))}</b> · ${ago(st.last.date)}` : 'Pas encore de séance'}</div>`;
+    b.addEventListener('click', () => { location.hash = exHash(e.id); });
+    return b;
   }
 
   // 5 étoiles remplies en continu selon le cumul total, et nombre de badges obtenus sur le maximum
@@ -3432,6 +3450,11 @@
   $('baseBack').addEventListener('click', () => { location.hash = '#/'; });
   el.gameBanner.addEventListener('click', () => { location.hash = '#/base'; });
   el.gameToggle.addEventListener('click', () => { G().toggle(); renderGameHome(); });
+  el.kidToggle.addEventListener('click', () => {
+    const ui = store.get('tt.ui', {});
+    store.set('tt.ui', { ...ui, kids: ui.kids !== true });
+    renderHome();
+  });
   $('exSettingsBtn').addEventListener('click', () => { location.hash = '#/reglages/' + encodeURIComponent(activeId); });
   $('sumBadgesLink').addEventListener('click', () => { location.hash = '#/badges'; });
   window.addEventListener('hashchange', route);
