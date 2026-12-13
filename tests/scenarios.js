@@ -224,9 +224,9 @@ module.exports = [
   {
     name: 'badges-jamais-active', hash: '#/',
     run: async ({ check, text, sleep }) => {
-      check(text('#badgeCount').endsWith('/ 245'), 'accueil');
+      check(text('#badgeCount').endsWith('/ 298'), 'accueil');
       location.hash = '#/badges'; await sleep(100);
-      check(text('#bgTotal') === '/ 245 débloqués', 'total inchangé : ' + text('#bgTotal'));
+      check(text('#bgTotal') === '/ 298 débloqués', 'total inchangé : ' + text('#bgTotal'));
       check(!text('#bgGroups').includes('Base stellaire'), 'pas de section');
       check(!text('#bgNext').includes('boss'), 'pas dans les prochains objectifs');
     },
@@ -236,7 +236,7 @@ module.exports = [
     run: async ({ check, text, stored }) => {
       const b = stored('tt.badges');
       check(!!b['boss-caillou'] && !!b['boss-rouille'] && !b['boss-ondine'], 'badges des planètes déjà conquises');
-      check(text('#bgTotal') === '/ 255 débloqués', 'total : ' + text('#bgTotal'));
+      check(text('#bgTotal') === '/ 308 débloqués', 'total : ' + text('#bgTotal'));
       check(text('#bgGroups').includes('Base stellaire'), 'section');
     },
   },
@@ -249,7 +249,7 @@ module.exports = [
   {
     name: 'badges-sans-jeu', hash: '#/badges', seed: base(), without: ['game.js'],
     run: async ({ check, text }) => {
-      check(text('#bgTotal') === '/ 245 débloqués', 'total : ' + text('#bgTotal'));
+      check(text('#bgTotal') === '/ 298 débloqués', 'total : ' + text('#bgTotal'));
       check(!text('#bgGroups').includes('Base stellaire'), 'pas de section');
     },
   },
@@ -303,7 +303,8 @@ module.exports = [
     name: 'capture-demos', shotOnly: true, height: 2200, hash: '#/', seed: () => ({}),
     run: async () => {
       const ids = ['australiennes', 'fentes', 'bulgare', 'climbers', 'superman', 'diamant', 'declinees', 'burpees', 'lateral', 'etir-cou', 'etir-pecs',
-        'etir-triceps', 'etir-poignets', 'etir-dos', 'etir-torsion', 'etir-quads', 'etir-mollets', 'etir-pigeon', 'etir-papillon'];
+        'etir-triceps', 'etir-poignets', 'etir-dos', 'etir-torsion', 'etir-quads', 'etir-mollets', 'etir-pigeon', 'etir-papillon',
+        'ours', 'crabe', 'flamant', 'chenille', 'grenouille', 'fusee', 'etoile'];
       const F = window.TTFigures, D = window.TTDemos;
       document.body.innerHTML = '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:6px;background:#111;color:#eee;font:11px sans-serif">' +
         ids.map(id => D[id].steps.map((st, i) => `<div style="text-align:center">${F.svg(st.pose, { props: D[id].props })}${id} ${i + 1}</div>`).join('')).join('') + '</div>';
@@ -324,7 +325,7 @@ module.exports = [
     run: async ({ check, $$ }) => {
       const names = $$('#bgGroups .badge b').map(b => b.textContent.trim());
       const dup = names.filter((n, i) => names.indexOf(n) !== i);
-      check(names.length === 245, 'badges affichés : ' + names.length);
+      check(names.length === 298, 'badges affichés : ' + names.length);
       check(!dup.length, 'noms en double : ' + dup.join(', '));
     },
   },
@@ -333,7 +334,7 @@ module.exports = [
     run: async ({ check, $, $$, text, click, sleep, stored }) => {
       check($$('details.ex-section').length === 4, '4 groupes');
       check($('details[data-group=force]').open && !$('details[data-group=floor]').open, 'Force ouvert, le reste replié');
-      check($$('.ex-card').length === 33, '33 exercices : ' + $$('.ex-card').length);
+      check($$('.ex-card').length === 40, '40 exercices : ' + $$('.ex-card').length);
       check(!$('.ex-card .mini') && !$('.ex-card .ex-badges'), 'cartes compactes');
       click('details[data-group=floor] summary'); await sleep(100);
       check($('details[data-group=floor]').open && stored('tt.ui').groups.floor === false, 'ouverture mémorisée');
@@ -344,10 +345,20 @@ module.exports = [
     },
   },
   {
+    name: 'exercices-enfant-textes', hash: '#/ex/ours', seed: () => ({}),
+    run: async ({ check, text, sleep }) => {
+      for (const id of ['ours', 'crabe', 'flamant']) {
+        location.hash = '#/ex/' + id; await sleep(60);
+        check(!/suspend|barre/i.test(text('#sessionCard')), 'ni barre ni suspension : ' + id);
+      }
+    },
+  },
+  {
     name: 'demos-nouveaux-exercices', hash: '#/', seed: () => ({}),
     run: async ({ check, $, sleep }) => {
       const ids = ['australiennes', 'fentes', 'bulgare', 'climbers', 'superman', 'diamant', 'declinees', 'burpees', 'lateral', 'etir-cou', 'etir-pecs',
-        'etir-triceps', 'etir-poignets', 'etir-dos', 'etir-torsion', 'etir-quads', 'etir-mollets', 'etir-pigeon', 'etir-papillon'];
+        'etir-triceps', 'etir-poignets', 'etir-dos', 'etir-torsion', 'etir-quads', 'etir-mollets', 'etir-pigeon', 'etir-papillon',
+        'ours', 'crabe', 'flamant', 'chenille', 'grenouille', 'fusee', 'etoile'];
       for (const id of ids) {
         location.hash = '#/ex/' + id; await sleep(60);
         check(!$('#exDemo').hidden && !!$('#exDemo svg'), 'démonstration : ' + id);

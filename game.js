@@ -22,13 +22,13 @@
   // ---------- Règles (tout l'équilibrage est ici) ----------
   const RES = {
     metal:   { icon: '⛏', name: 'Métal', from: 'exercices de force' },
-    energy:  { icon: '⚡', name: 'Énergie', from: 'dead hang, L-sit, planche et gainage latéral' },
+    energy:  { icon: '⚡', name: 'Énergie', from: 'dead hang, L-sit, gainage, marches d\'animaux et flamant rose' },
     science: { icon: '🔬', name: 'Science', from: 'étirements et échauffement' },
   };
   const KEYS = Object.keys(RES);
   // Exercices absents de cette table → métal
   const SOURCE = {
-    deadhang: 'energy', lsit: 'energy', planche: 'energy', tuck: 'energy', lsit1: 'energy', lateral: 'energy',
+    deadhang: 'energy', lsit: 'energy', planche: 'energy', tuck: 'energy', lsit1: 'energy', lateral: 'energy', ours: 'energy', crabe: 'energy', flamant: 'energy',
     'etir-epaules': 'science', 'etir-ischios': 'science', 'etir-hanches': 'science', echauffement: 'science',
     'etir-cou': 'science', 'etir-pecs': 'science', 'etir-triceps': 'science', 'etir-poignets': 'science', 'etir-dos': 'science',
     'etir-torsion': 'science', 'etir-quads': 'science', 'etir-mollets': 'science', 'etir-pigeon': 'science', 'etir-papillon': 'science',
