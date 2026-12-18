@@ -183,6 +183,38 @@ module.exports = [
     },
   },
   {
+    name: 'fin-saisie-libre', hash: '#/ex/pompes',
+    seed: `() => ({ 'tt.exercises': [{ id: 'pompes', start: 6, inc: 0, sets: 0, rest: 1 }] })`,
+    run: async ({ check, $, text, click, sleep, stored }) => {
+      const set = v => { $('#endCount').value = v; };
+      const submit = () => $('#endPanel').requestSubmit();
+      // Aucune série validée : « Ne pas compter » n'enregistre rien
+      click('#finishBtn'); await sleep(100);
+      check(!$('#endPanel').hidden && $('#actions').hidden, 'la question remplace les boutons');
+      check($('#endCount').value === '', 'rien de pré-rempli');
+      click('#mainBtn'); await sleep(100);
+      check($('#stairs').children.length === 0 || text('#liveTotal') === '0', 'bouton principal bloqué');
+      click('#endSkipBtn'); await sleep(100);
+      check($('#recap').hidden && !$('#actions').hidden, 'rien enregistré, on reste sur la séance');
+      check(!(stored('tt.history') || []).length, 'historique vide');
+      // Annuler puis une série validée, puis 4 saisies à la fin
+      click('#finishBtn'); await sleep(100); click('#endCancelBtn'); await sleep(100);
+      check($('#endPanel').hidden && !$('#actions').hidden, 'annuler revient à la séance');
+      click('#mainBtn'); await sleep(1500);
+      click('#finishBtn'); await sleep(100);
+      set('4'); submit(); await sleep(200);
+      check(!$('#recap').hidden, 'récap affiché');
+      const h = stored('tt.history')[0];
+      check(h.list.join() === '6,4' && h.reps === 10, 'séries enregistrées : ' + h.list);
+      // Nouvelle séance : 1 série validée puis « 0 » à la fin → seule la série validée compte
+      click('#newSession'); await sleep(100);
+      click('#mainBtn'); await sleep(1500);
+      click('#finishBtn'); await sleep(100);
+      set('0'); submit(); await sleep(200);
+      check(stored('tt.history')[0].list.join() === '6', '0 = série non comptée');
+    },
+  },
+  {
     name: 'mode-serie-incremental', hash: '#/ex/tractions', seed: base(),
     run: async ({ check, $, text, click, sleep, stored }) => {
       check(!$('#modeCard').hidden && $('#sessionCard').hidden, 'la question est posée');

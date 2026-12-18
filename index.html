@@ -365,6 +365,10 @@
   }
   .actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px; }
   .rest-controls { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+  .end-panel { display: grid; gap: 10px; justify-items: center; margin-top: 4px; text-align: center; }
+  .end-panel label { font-weight: 600; }
+  .end-panel input { width: 140px; font-family: var(--display); font-size: 2.4rem; text-align: center; font-variant-numeric: tabular-nums; }
+  .end-actions { display: grid; gap: 8px; width: 100%; }
   .hint { color: var(--faint); font-size: .82rem; margin-top: 14px; }
   kbd { font: inherit; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 6px; padding: 0 6px; color: var(--muted); }
 
@@ -1085,11 +1089,20 @@
 
       <p class="coach" id="coach" aria-live="polite"></p>
 
-      <div class="actions">
+      <div class="actions" id="actions">
         <button class="btn-go" id="mainBtn">Série terminée ✓</button>
         <button class="btn-ghost" id="finishBtn">Fin de l'exercice</button>
         <button class="btn-fail" id="failBtn" hidden title="Termine la séance sans compter l'essai en cours">Je n'ai pas réussi ✗</button>
       </div>
+      <form class="end-panel" id="endPanel" hidden>
+        <label for="endCount" id="endLabel">Combien en as-tu fait sur cette série ?</label>
+        <input type="number" id="endCount" min="0" max="9999" step="1" inputmode="numeric">
+        <div class="end-actions">
+          <button type="submit" class="btn-go" id="endCountBtn">Compter et terminer ✓</button>
+          <button type="button" class="btn-ghost" id="endSkipBtn">Ne pas compter cette série</button>
+          <button type="button" class="btn-ghost" id="endCancelBtn">Annuler</button>
+        </div>
+      </form>
       <div class="rest-controls" id="restControls" hidden>
         <button id="minus">−15 s</button>
         <button id="pauseBtn">Pause</button>
@@ -1953,6 +1966,7 @@
     goPanel: $('goPanel'), goKicker: $('goKicker'), goNum: $('goNum'), goUnit: $('goUnit'),
     restPanel: $('restPanel'), ringFg: $('ringFg'), restLabel: $('restLabel'), time: $('time'), nextLabel: $('nextLabel'),
     coach: $('coach'), mainBtn: $('mainBtn'), finishBtn: $('finishBtn'), failBtn: $('failBtn'),
+    actions: $('actions'), endPanel: $('endPanel'), endCount: $('endCount'), endLabel: $('endLabel'),
     restControls: $('restControls'), minus: $('minus'), plus: $('plus'), pauseBtn: $('pauseBtn'),
     liveTotal: $('liveTotal'), liveTotalLabel: $('liveTotalLabel'), stairs: $('stairs'),
     recap: $('recap'), recapMsg: $('recapMsg'), sumReps: $('sumReps'), sumRepsLabel: $('sumRepsLabel'), sumCompare: $('sumCompare'),
@@ -2477,13 +2491,39 @@
     finish(); // en phase 'go' d'un exercice chronométré, finish() n'ajoute rien
   }
 
+  // Exercice en reps, phase 'go' : la série en cours n'est jamais comptée d'office ;
+  // on demande combien ont été faites (endFinish()), 0 ou « Ne pas compter » = rien d'ajouté.
   // Exercice chronométré : en 'go' la série n'a pas été faite → rien à ajouter ;
   // en 'hold' on compte la durée tenue ; en 'prep' on annule le départ.
   function finish() {
     if (session.phase === 'done') return;
     stopBlink();
     const timed = isTimed(active());
-    if (session.phase === 'go' && !timed) recordSet();
+    if (session.phase === 'go' && !timed) {
+      session.ending = true;
+      el.endCount.value = '';
+      el.endCount.placeholder = repsFor(session.set);
+      render();
+      el.endCount.focus();
+      return;
+    }
+    endSession();
+  }
+
+  // Réponse à « Combien en as-tu fait ? » : n = nombre saisi (null = ne pas compter)
+  function endFinish(n) {
+    if (!session || !session.ending) return;
+    session.ending = false;
+    if (n > 0) recordSet(n);
+    if (!session.reps.length) {
+      session.coach = 'Pas de série validée, rien n\'est enregistré. Repose-toi et réessaie !';
+      render();
+      return;
+    }
+    endSession();
+  }
+
+  function endSession() {
     if (session.phase === 'hold') {
       const held = Math.floor((timer.total - remaining()) / 1000);
       if (held >= 1) recordSet(held);
@@ -2886,6 +2926,10 @@
     el.mainBtn.className = phase === 'go' ? 'btn-go' : 'btn-skip';
     // Exercice tenu : pendant la préparation/l'effort, « Je n'ai pas réussi » remplace « Fin de l'exercice »
     const attempt = timed && (phase === 'prep' || phase === 'hold');
+    const ending = !!session.ending;
+    el.endPanel.hidden = !ending;
+    el.actions.hidden = ending;
+    el.endLabel.textContent = `Combien de ${unitPlural(ex)} sur cette série ? (objectif ${reps})`;
     el.failBtn.hidden = !attempt;
     el.finishBtn.hidden = attempt;
     el.finishBtn.disabled = timed && phase === 'go' && !session.reps.length;
@@ -2896,7 +2940,7 @@
       ? `<kbd>Espace</kbd> action principale · ${ex.prep} s de préparation avec décompte sonore, puis bips de départ et de fin`
       : `<kbd>Espace</kbd> action principale · ` + (setsOf()
         ? `la séance se termine après la série ${setsOf()}`
-        : `après ta dernière série, « Fin de l'exercice » la compte automatiquement`);
+        : `après ta dernière série, « Fin de l'exercice » te demande combien tu en as fait`);
 
     // Progression
     el.liveTotal.textContent = fmtNum(ex, totalReps());
@@ -3422,6 +3466,7 @@
   // ---------- Événements ----------
   function mainAction() {
     if (!$('modeCard').hidden) return; // mode pas encore choisi
+    if (session.ending) return;        // « Combien en as-tu fait ? » affiché
     ensureAudio();
     stopBlink();
     switch (session.phase) {
@@ -3438,6 +3483,19 @@
   el.pauseBtn.addEventListener('click', togglePause);
   el.finishBtn.addEventListener('click', finish);
   el.failBtn.addEventListener('click', failAttempt);
+  el.endPanel.addEventListener('submit', ev => {
+    ev.preventDefault();
+    const raw = el.endCount.value.trim();
+    const n = Math.floor(Number(raw));
+    if (raw === '' || !Number.isFinite(n) || n < 0 || n > 9999) {
+      el.endCount.focus();
+      toast('Indique un nombre entre 0 et 9999 (ou « Ne pas compter cette série »).');
+      return;
+    }
+    endFinish(n);
+  });
+  $('endSkipBtn').addEventListener('click', () => endFinish(null));
+  $('endCancelBtn').addEventListener('click', () => { session.ending = false; render(); });
   $('newSession').addEventListener('click', newSession);
   $('backBtn').addEventListener('click', () => { location.hash = '#/'; });
   $('homeBtn').addEventListener('click', () => { location.hash = '#/'; });
