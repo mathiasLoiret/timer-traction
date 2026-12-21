@@ -543,6 +543,14 @@
   .train-step.next { border-color: var(--c); background: rgba(255, 255, 255, .03); }
   .train-step.next .num { background: var(--c); border-color: var(--c); color: var(--bg); }
   .train-step.next .state { background: var(--c); color: var(--bg); padding: 9px 18px; border-radius: 10px; font-size: 1.25rem; }
+  .recents { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 14px 10px 58px; color: var(--muted); font-size: .9rem; }
+  .recents .chip {
+    padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card);
+    color: var(--text); font-family: var(--display); font-weight: 700; font-size: 1rem; letter-spacing: .02em;
+    white-space: nowrap; line-height: 1.2; width: auto; min-width: 0;
+  }
+  .recents .chip:hover { border-color: var(--go); color: var(--go); }
+  @media (max-width: 760px) { .recents { padding-left: 10px; } }
   .train-done { margin: 10px 0 2px; text-align: center; font-family: var(--display); font-weight: 700; font-size: 1.2rem; color: var(--go); }
   @media (max-width: 760px) { .train-step .ic { display: none; } .train-step { gap: 10px; padding: 10px; } }
 
@@ -2860,8 +2868,23 @@
     return { avail, done, next };
   }
 
+  // Exercices récents (accès en un clic depuis l'accueil) : ids distincts, du plus récent au plus ancien
+  function recentExercises(n = 4) {
+    const out = [];
+    for (const h of history) { // déjà trié du plus récent au plus ancien
+      if (isWarmup(h) || out.includes(h.exId) || !exercises.some(e => e.id === h.exId)) continue;
+      out.push(h.exId);
+      if (out.length >= n) break;
+    }
+    return out;
+  }
+
   function renderTrainCard() {
     const st = todaySteps();
+    const recent = recentExercises();
+    el.recents.hidden = !recent.length;
+    el.recents.innerHTML = recent.length ? 'ou un exercice :' + recent.map(id =>
+      ` <button class="chip" data-ex="${escapeHtml(id)}">${escapeHtml(exById(id).name)}</button>`).join('') : '';
     const rows = { warm: el.warmBanner, plan: el.planBanner, stretch: el.stretchBanner };
     const states = { warm: el.warmBannerState, plan: el.planBannerState, stretch: el.stretchBannerState };
     const verbs = { warm: 'S\'échauffer', plan: resumable() ? 'Reprendre' : 'Commencer', stretch: 'Se détendre' };
@@ -3558,6 +3581,10 @@
   });
   el.warmBanner.addEventListener('click', () => { location.hash = WARM_HASH; });
   el.stretchBanner.addEventListener('click', () => { location.hash = ROUTINE_HASH; });
+  el.recents.addEventListener('click', e => {
+    const b = e.target.closest('[data-ex]');
+    if (b) location.hash = exHash(b.dataset.ex);
+  });
   $('warmBack').addEventListener('click', () => { location.hash = '#/'; });
   $('warmDone').addEventListener('click', () => { location.hash = afterWarm ? PLAN_HASH : '#/'; });
   $('planDone').addEventListener('click', () => { location.hash = '#/'; });

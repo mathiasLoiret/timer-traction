@@ -485,6 +485,7 @@ module.exports = [
       const set = h => { localStorage.setItem('tt.history', JSON.stringify(h)); return reload(); };
       if (step === 0) {
         check(!$('#trainCard').hidden && $$('#trainCard .train-step').length === 3, 'carte avec 3 étapes');
+        check($('#recents').hidden, 'pas de récents sans historique');
         check(nexts().join() === 'warmBanner', 'rien fait : échauffement proposé : ' + nexts());
         check(text('#warmBannerInfo').includes('6:20') && text('#stretchBannerInfo').includes('8:10'), 'durées');
         check($('#warmBanner').getBoundingClientRect().top < $('#planBanner').getBoundingClientRect().top, 'échauffement au-dessus de la séance');
@@ -510,6 +511,22 @@ module.exports = [
     run: async ({ check, $, $$ }) => {
       check($('#warmBanner').hidden && !$('#planBanner').hidden, 'ligne échauffement masquée');
       check($$('#trainCard .train-step.next').map(b => b.id).join() === 'planBanner', 'séance proposée');
+    },
+  },
+  {
+    name: 'accueil-recents', hash: '#/',
+    seed: () => {
+      const t = Date.now(), e = (exId, h) => ({ date: t - h * 3600e3, exId, name: exId, sets: 1, reps: 5, best: 5, list: [5], dur: 60 });
+      return { 'tt.history': [e('pompes', 1), { ...e('echauffement', 2), reps: 0, best: 0, list: [] }, e('tractions', 3), e('pompes', 4), e('deadhang', 5), e('etir-cou', 6), e('squats', 7)] };
+    },
+    run: async ({ check, $, $$, click, sleep }) => {
+      const chips = $$('#recents [data-ex]').map(b => b.dataset.ex);
+      check(!$('#recents').hidden && chips.join() === 'pompes,tractions,deadhang,etir-cou', 'les 4 plus récents, distincts, sans échauffement : ' + chips);
+      check($('#recents [data-ex]').textContent.includes('Pompes'), 'nom affiché');
+      check($('#recents').getBoundingClientRect().top > $('#planBanner').getBoundingClientRect().top &&
+        $('#recents').getBoundingClientRect().top < $('#stretchBanner').getBoundingClientRect().top, 'sous la séance du jour');
+      click('#recents [data-ex="tractions"]'); await sleep(100);
+      check(location.hash === '#/ex/tractions', 'un clic ouvre l’exercice');
     },
   },
   {
