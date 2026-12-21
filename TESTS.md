@@ -163,3 +163,6 @@ Exécuté le 30/11/2026. Remplace l'attaque au tirage au sort décrite ci-dessus
 
 ## Tractions australiennes
 - Exercice `australiennes` (force, reps, 8 par série) : démonstration à 3 positions vérifiée (scénario `demos-nouveaux-exercices` + capture), 8 badges (total 255, 245 tant que le mode spatial n'a jamais été activé), accueil à 33 exercices. 24 / 24 scénarios e2e réussis.
+
+## Accueil « Ton entraînement » (2026-12-21)
+- ✅ Carte à 3 étapes (scénarios `accueil-parcours`, `accueil-parcours-sans-echauffement`) : étape suivante selon l'historique du jour (rien → échauffement, échauffement → séance, séance seule → étirements, étirement seul → repli sur l'échauffement, tout → « Journée complète »), ligne masquée sans `warmup.js`. Récents (`accueil-recents`) : 4 exercices distincts, sans échauffement, un clic ouvre l'exercice. « Étirements guidés → » dans les récaps (`recap-etirements`, `seance-recap`), absent après un étirement. 42 / 42 scénarios e2e, 91 tests unitaires ; captures de l'accueil et du récap vérifiées.

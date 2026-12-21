@@ -530,6 +530,24 @@ module.exports = [
     },
   },
   {
+    name: 'recap-etirements', hash: '#/ex/tractions',
+    seed: () => ({
+      'tt.exercises': [{ id: 'tractions', start: 1, inc: 0, sets: 1, rest: 1 }, { id: 'etir-epaules', start: 1, inc: 0, sets: 1, rest: 15, prep: 1 }],
+      'tt.ui': { modes: { tractions: 'serie' } },
+    }),
+    run: async ({ check, $, text, click, sleep }) => {
+      click('#mainBtn'); await sleep(200); // 1 série prévue : la séance se termine seule
+      check(!$('#recap').hidden, 'récap affiché');
+      check(!$('#recapStretch').hidden && text('#recapStretch').includes('Étirements guidés'), 'étirements proposés');
+      click('#recapStretch'); await sleep(100);
+      check(location.hash === '#/etirements', 'ouvre la routine d’étirements');
+      location.hash = '#/ex/etir-epaules'; await sleep(200);
+      click('#mainBtn'); await sleep(3000); // préparation 1 s, tenue 1 s
+      check(!$('#recap').hidden, 'récap de l’étirement');
+      check($('#recapStretch').hidden, 'pas proposé après un étirement');
+    },
+  },
+  {
     name: 'capture-accueil-echauffement', shotOnly: true, height: 900, hash: '#/', seed: () => ({}),
     run: async () => {},
   },
@@ -607,6 +625,7 @@ module.exports = [
       check($$('#planRecapList li').length === 2, 'les 2 exercices faits');
       check(text('#planRecapGame').includes('⛏') && text('#planRecapGame').includes('⚡'), 'gains additionnés');
       check(!stored('tt.guided'), 'séance terminée');
+      check(!$('#planStretch').hidden && text('#planStretch').includes('Étirements guidés'), 'étirements proposés');
       location.hash = '#/'; await sleep(100);
       location.hash = '#/seance'; await sleep(100);
       check($('#planRecap').hidden && !$('#planIntro').hidden, 'au retour : nouvelle composition');

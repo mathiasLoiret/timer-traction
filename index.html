@@ -949,7 +949,10 @@
       <div class="streak-line" id="planRecapStreak"></div>
       <div id="planRecapGame"></div>
       <div id="planRecapSocial"></div>
-      <div class="actions"><button class="btn-go" id="planDone">Retour à l'accueil</button></div>
+      <div class="actions">
+        <button class="btn-go" id="planDone">Retour à l'accueil</button>
+        <button class="btn-ghost" id="planStretch" hidden>🧘 Étirements guidés →</button>
+      </div>
     </section>
   </div>
 
@@ -1150,6 +1153,7 @@
       <div id="recapSocial"></div>
       <div class="actions">
         <button class="btn-go" id="newSession">Nouvelle séance</button>
+        <button class="btn-ghost" id="recapStretch" hidden>🧘 Étirements guidés →</button>
         <button class="btn-ghost" id="homeBtn">Retour à l'accueil</button>
       </div>
     </section>
@@ -1992,7 +1996,7 @@
     friendsView: $('friendsView'), friendsRoot: $('friendsRoot'), recapSocial: $('recapSocial'), socialStatus: $('socialStatus'),
     gameToggle: $('gameToggle'), kidToggle: $('kidToggle'), gameBanner: $('gameBanner'), baseView: $('baseView'), baseRoot: $('baseRoot'),
     recapGame: $('recapGame'), warmRecapGame: $('warmRecapGame'),
-    planView: $('planView'), planBanner: $('planBanner'), trainCard: $('trainCard'), trainDone: $('trainDone'), recents: $('recents'), planBannerState: $('planBannerState'), planList: $('planList'),
+    planView: $('planView'), planBanner: $('planBanner'), trainCard: $('trainCard'), recapStretch: $('recapStretch'), planStretch: $('planStretch'), trainDone: $('trainDone'), recents: $('recents'), planBannerState: $('planBannerState'), planList: $('planList'),
     planStart: $('planStart'), planWarm: $('planWarm'), planNew: $('planNew'),
     planIntro: $('planIntro'), planRecap: $('planRecap'), planRecapMsg: $('planRecapMsg'), planRecapList: $('planRecapList'),
     planRecapTime: $('planRecapTime'), planRecapRecords: $('planRecapRecords'), planBadgesWrap: $('planBadgesWrap'),
@@ -2072,6 +2076,7 @@
   function renderPlanRecap(run) {
     const entries = run.done.map(id => history.find(h => h.id === id)).filter(Boolean);
     const any = entries.length > 0;
+    el.planStretch.hidden = !any || !stretchOffer();
     el.planRecapMsg.textContent = any ? 'Séance du jour terminée 💪' : 'Aucune série validée : rien n\'est enregistré.';
     el.planRecapList.innerHTML = entries.map(h => {
       const e = exById(h.exId);
@@ -2868,6 +2873,13 @@
     return { avail, done, next };
   }
 
+  // Fin de séance : proposer les étirements guidés s'ils existent, pas encore faits aujourd'hui,
+  // et si la séance ne vient pas d'être un étirement
+  function stretchOffer(exId) {
+    const st = todaySteps();
+    return st.avail.stretch && !st.done.stretch && (!exId || exById(exId).group !== 'stretch');
+  }
+
   // Exercices récents (accès en un clic depuis l'accueil) : ids distincts, du plus récent au plus ancien
   function recentExercises(n = 4) {
     const out = [];
@@ -3049,6 +3061,7 @@
     el.sumBadges.innerHTML = fresh.map(b => badgeHtml(b)).join('');
 
     el.sumStreak.textContent = `🔥 ${streakLabel(streak().count)}`;
+    el.recapStretch.hidden = !!guided || !stretchOffer(ex.id);
 
     if (S()) S().renderRecap(el.recapSocial); else el.recapSocial.innerHTML = '';
 
@@ -3588,6 +3601,8 @@
   $('warmBack').addEventListener('click', () => { location.hash = '#/'; });
   $('warmDone').addEventListener('click', () => { location.hash = afterWarm ? PLAN_HASH : '#/'; });
   $('planDone').addEventListener('click', () => { location.hash = '#/'; });
+  el.planStretch.addEventListener('click', () => { location.hash = ROUTINE_HASH; });
+  el.recapStretch.addEventListener('click', () => { location.hash = ROUTINE_HASH; });
   $('warmStart').addEventListener('click', startWarmup);
   $('warmAgain').addEventListener('click', warmIntro);
   $('warmSkip').addEventListener('click', warmSkip);
