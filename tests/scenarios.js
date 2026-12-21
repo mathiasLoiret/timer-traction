@@ -548,6 +548,16 @@ module.exports = [
     },
   },
   {
+    name: 'accueil-parcours-reprise', hash: '#/seance', seed: guided(),
+    run: async ({ check, $$, text, click, sleep }) => {
+      click('#planStart'); await sleep(100);
+      click('#mainBtn'); await sleep(100);           // une série de la séance du jour, sans échauffement
+      location.hash = '#/'; await sleep(200);        // on quitte en pleine séance (confirm accepté)
+      check($$('#trainCard .train-step.next').map(b => b.id).join() === 'planBanner', 'séance en cours mise en avant : ' + $$('#trainCard .train-step.next').map(b => b.id));
+      check(text('#planBannerState') === 'Reprendre ▶', 'bouton Reprendre : ' + text('#planBannerState'));
+    },
+  },
+  {
     name: 'capture-accueil-echauffement', shotOnly: true, height: 900, hash: '#/', seed: () => ({}),
     run: async () => {},
   },

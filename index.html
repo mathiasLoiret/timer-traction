@@ -2869,7 +2869,9 @@
     const order = ['warm', 'plan', 'stretch'].filter(k => avail[k]);
     let last = -1;
     order.forEach((k, i) => { if (done[k]) last = i; });
-    const next = order.slice(last + 1).find(k => !done[k]) || order.find(k => !done[k]) || null;
+    // Séance du jour en cours : c'est elle qu'on reprend, échauffement fait ou non
+    const next = avail.plan && resumable() ? 'plan'
+      : order.slice(last + 1).find(k => !done[k]) || order.find(k => !done[k]) || null;
     return { avail, done, next };
   }
 
@@ -2923,7 +2925,6 @@
       el.stretchBannerInfo.textContent = `${sm.length} étirements · ${fmt(secs)} · un côté après l'autre, sans série à gérer`;
     }
   }
-
 
   // ---------- Rendu ----------
   const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
