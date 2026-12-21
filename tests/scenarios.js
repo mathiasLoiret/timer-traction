@@ -389,7 +389,7 @@ module.exports = [
     name: 'mode-enfant', hash: '#/',
     seed: () => ({ 'tt.ui': { groups: { floor: false }, modes: { tractions: 'serie' } } }),
     run: async ({ check, $, $$, click, sleep, stored }) => {
-      const banners = () => ['#planBanner', '#warmSplit', '#stretchBanner'].map(s => getComputedStyle($(s)).display !== 'none');
+      const banners = () => ['#planBanner', '#warmBanner', '#stretchBanner'].map(s => getComputedStyle($(s)).display !== 'none');
       check($('#kidToggle').getAttribute('aria-checked') === 'false' && $$('.ex-card').length === 40, 'éteint par défaut');
       click('#kidToggle'); await sleep(100);
       check($('#kidToggle').getAttribute('aria-checked') === 'true', 'allumé');
@@ -457,21 +457,23 @@ module.exports = [
     },
   },
   {
-    name: 'echauffement-calisthenie', hash: '#/', seed: () => ({}),
+    name: 'echauffement-unique', hash: '#/', seed: () => ({}),
     run: async ({ check, $, $$, text, click, sleep }) => {
-      check(!$('#warmSplit').hidden && !$('#warmBanner').hidden && !$('#caliBanner').hidden, 'deux boutons d’échauffement');
-      click('#caliBanner'); await sleep(100);
-      check(location.hash === '#/echauffement-calisthenie' && text('#warmTitle') === 'Échauffement calisthénie', 'page calisthénie');
+      check(!$('#warmBanner').hidden && !$('#caliBanner') && !$('#warmSplit'), 'un seul bouton d’échauffement');
+      check(text('#warmBannerInfo').includes('6:20'), 'durée sur l’accueil : ' + text('#warmBannerInfo'));
+      click('#warmBanner'); await sleep(100);
+      check(location.hash === '#/echauffement' && text('#warmTitle') === 'Échauffement', 'page');
       check($$('#warmList li').length === 17, '17 mouvements : ' + $$('#warmList li').length);
-      check(text('#warmIntroText').includes('6:45') && text('#warmIntroText').includes('14 mouvements'), 'durée et minimum : ' + text('#warmIntroText'));
+      check(text('#warmIntroText').includes('6:20') && text('#warmIntroText').includes('14 mouvements'), 'durée et minimum : ' + text('#warmIntroText'));
       click('#warmStart'); await sleep(1000);
       check(text('#warmName') === 'Ouvertures de mains' && text('#warmStep') === 'Mouvement 1 / 17', 'premier mouvement');
-      location.hash = '#/echauffement'; await sleep(200);
-      check(!!$('#warmList li') && $$('#warmList li').length === 12, 'échauffement de base inchangé : ' + $$('#warmList li').length);
+      location.hash = '#/'; await sleep(100); // confirm() est accepté par le harnais (tests/e2e.js)
+      location.hash = '#/echauffement-calisthenie'; await sleep(200);
+      check(location.hash === '#/echauffement' && $$('#warmList li').length === 17, 'ancienne adresse redirigée : ' + location.hash);
     },
   },
   {
-    name: 'capture-calisthenie', shotOnly: true, height: 3600, hash: '#/echauffement-calisthenie', seed: () => ({}),
+    name: 'capture-echauffement', shotOnly: true, height: 3600, hash: '#/echauffement', seed: () => ({}),
     run: async () => {},
   },
   {

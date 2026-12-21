@@ -169,10 +169,10 @@
       frames: [jackDown, jackSide, jackUp], period: 1, still: [0, 2], props: FLOOR },
     { id: 'high-knees', name: 'Montées de genoux', sec: 20, pos: 'debout', zones: ['cardio', 'hanches', 'jambes'],
       tip: 'Cours sur place en montant les genoux à hauteur des hanches. Bras actifs, rythme soutenu.',
-      frames: [kneesA, kneesB], loop: true, period: 0.6, props: FLOOR + arrow('M150 132V104') },
+      frames: [kneesA, kneesB], loop: true, period: 0.6, still: [1, 0], props: FLOOR + arrow('M150 132V104') },
     { id: 'burpees', name: 'Burpees tranquilles', sec: 20, pos: 'debout', zones: ['cardio', 'tout le corps'],
       tip: 'Accroupi, jambes en arrière, reviens, saute. Fluide plutôt que rapide : finis en gardant la forme.',
-      frames: [burpSquat, burpPlank, burpSquat, burpJump], loop: true, period: 2.4, still: [1, 3], props: FLOOR },
+      frames: [burpSquat, burpPlank, burpSquat, burpJump], loop: true, period: 2.4, still: [1, 0], props: FLOOR },
   ];
 
   // Transition avant le mouvement i : plus longue quand on change de position (debout → sol…)

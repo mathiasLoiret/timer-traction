@@ -100,6 +100,7 @@ Exécuté le 26/11/2026.
 - ✅ **Étoiles** : vides, à moitié, complètes, avec un historique injecté ; anciens badges conservés.
 - ✅ **Accueil** : trois sections, 2 colonnes en large, 1 en étroit.
 - ✅ **Non-régression** : scénarios d'échauffement (12 mouvements, 4 min 50) et calcul de la série relancés.
+- ✅ **Échauffement unique (2026-12-21)** : `tests/warmup.test.js` (17 mouvements, positions, transitions 10 s aux changements de position, 6 min 20) ; scénario e2e `echauffement-unique` (un seul bandeau, 6:20 sur l'accueil et dans l'intro, minimum 14, ancienne adresse calisthénie redirigée) ; captures des 17 vignettes vérifiées.
 - ⏳ **À la main** : réglages de départ des nouveaux exercices, paliers d'étoiles, lisibilité des 2 nouveaux bonshommes en mouvement.
 
 ## Page Réglages et nombre de séries
