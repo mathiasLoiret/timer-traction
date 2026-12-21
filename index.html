@@ -517,28 +517,36 @@
   .friend-dialog .head button { margin-left: auto; }
   .friend-dialog .badges { margin-top: 14px; }
 
-  /* ===== Échauffement : facultatif, volontairement différent des cartes d'exercice ===== */
-  .warm-banner {
-    display: flex; align-items: center; gap: 16px; width: 100%; text-align: left;
-    padding: 14px 20px; margin-bottom: 16px; border-radius: var(--radius);
-    border: 2px dashed rgba(255, 159, 28, .5); background: transparent;
+  /* ===== Accueil : carte « Ton entraînement » (échauffement → séance → étirements) ===== */
+  .train { padding: 16px 18px; margin-bottom: 16px; }
+  .train > .kicker { text-align: left; margin: 0 0 8px 4px; }
+  .train-step {
+    display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; color: inherit;
+    padding: 12px 14px; border-radius: 12px; border: 1px solid transparent; background: transparent;
   }
-  .warm-banner:hover { border-color: var(--rest); background: rgba(255, 159, 28, .07); }
-  .warm-banner .ic { font-size: 2rem; line-height: 1; }
-  .warm-banner .txt { flex: 1; min-width: 0; }
-  .warm-banner b { display: block; font-family: var(--display); font-size: 1.5rem; line-height: 1.15; color: var(--rest); text-transform: uppercase; letter-spacing: .03em; }
-  .warm-banner small { color: var(--muted); font-size: .88rem; display: block; }
-  .stretch-banner { border-color: rgba(91, 140, 255, .55); }
-  .stretch-banner:hover { border-color: var(--blue); background: rgba(91, 140, 255, .07); }
-  .stretch-banner b, .stretch-banner .state { color: var(--blue) !important; }
-  .warm-banner .state { font-family: var(--display); font-weight: 700; font-size: 1.15rem; color: var(--rest); white-space: nowrap; }
-  .warm-banner.done .state { color: var(--go); }
+  .train-step:hover { background: rgba(255, 255, 255, .04); border-color: var(--border); }
+  #warmBanner { --c: var(--rest); }
+  #planBanner { --c: var(--go); }
+  #stretchBanner { --c: var(--blue); }
+  .train-step .num {
+    flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--border);
+    display: grid; place-items: center; font-family: var(--display); font-weight: 800; color: var(--muted);
+  }
+  .train-step .ic { font-size: 1.7rem; line-height: 1; }
+  .train-step .txt { flex: 1; min-width: 0; }
+  .train-step b { display: block; font-family: var(--display); font-size: 1.4rem; line-height: 1.15; color: var(--c); text-transform: uppercase; letter-spacing: .03em; }
+  .train-step small { color: var(--muted); font-size: .88rem; display: block; }
+  .train-step .state { font-family: var(--display); font-weight: 700; font-size: 1.1rem; color: var(--muted); white-space: nowrap; }
+  .train-step.done .num { border-color: var(--go); color: var(--go); }
+  .train-step.done .state { color: var(--go); }
+  /* Étape suivante : un seul gros bouton dans la carte */
+  .train-step.next { border-color: var(--c); background: rgba(255, 255, 255, .03); }
+  .train-step.next .num { background: var(--c); border-color: var(--c); color: var(--bg); }
+  .train-step.next .state { background: var(--c); color: var(--bg); padding: 9px 18px; border-radius: 10px; font-size: 1.25rem; }
+  .train-done { margin: 10px 0 2px; text-align: center; font-family: var(--display); font-weight: 700; font-size: 1.2rem; color: var(--go); }
+  @media (max-width: 760px) { .train-step .ic { display: none; } .train-step { gap: 10px; padding: 10px; } }
 
   /* ===== Séance du jour ===== */
-  .warm-banner.plan-banner { border: 2px solid var(--go); background: rgba(61, 255, 138, .06); }
-  .warm-banner.plan-banner:hover { background: rgba(61, 255, 138, .12); }
-  .warm-banner.plan-banner b, .warm-banner.plan-banner .state { color: var(--go); }
-  .warm-banner.plan-banner[hidden] { display: none; }
   .plan-list { list-style: none; padding: 0; margin: 14px auto 22px; max-width: 560px; text-align: left; }
   .plan-list li { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--border); }
   .plan-list .txt { flex: 1; min-width: 0; }
@@ -819,23 +827,26 @@
 
     <button class="game-banner" id="gameBanner" hidden></button>
 
-    <button class="warm-banner plan-banner" id="planBanner" hidden>
-      <span class="ic">🎯</span>
-      <span class="txt"><b>Séance du jour</b><small>Tirage · poussée · jambes · gainage · environ 25 min</small></span>
-      <span class="state" id="planBannerState"></span>
-    </button>
-
-    <button class="warm-banner" id="warmBanner" hidden>
-      <span class="ic">♨️</span>
-      <span class="txt"><b>Échauffement</b><small id="warmBannerInfo"></small></span>
-      <span class="state" id="warmBannerState"></span>
-    </button>
-
-    <button class="warm-banner stretch-banner" id="stretchBanner" hidden>
-      <span class="ic">🧘</span>
-      <span class="txt"><b>Étirements guidés</b><small id="stretchBannerInfo"></small></span>
-      <span class="state" id="stretchBannerState"></span>
-    </button>
+    <section class="card train" id="trainCard" hidden>
+      <div class="kicker">Ton entraînement</div>
+      <button class="train-step" id="warmBanner" hidden>
+        <span class="num"></span><span class="ic">♨️</span>
+        <span class="txt"><b>Échauffement</b><small id="warmBannerInfo"></small></span>
+        <span class="state" id="warmBannerState"></span>
+      </button>
+      <button class="train-step" id="planBanner" hidden>
+        <span class="num"></span><span class="ic">🎯</span>
+        <span class="txt"><b>Séance du jour</b><small>Tirage · poussée · jambes · gainage · environ 25 min</small></span>
+        <span class="state" id="planBannerState"></span>
+      </button>
+      <div class="recents" id="recents" hidden></div>
+      <button class="train-step" id="stretchBanner" hidden>
+        <span class="num"></span><span class="ic">🧘</span>
+        <span class="txt"><b>Étirements guidés</b><small id="stretchBannerInfo"></small></span>
+        <span class="state" id="stretchBannerState"></span>
+      </button>
+      <p class="train-done" id="trainDone" hidden>Journée complète 💪</p>
+    </section>
 
     <div class="kid-row">
       <button class="game-toggle" id="kidToggle" role="switch" aria-checked="false" title="Seulement les exercices à faire avec un enfant">👨‍👦 Avec un enfant <i aria-hidden="true"></i></button>
@@ -1973,7 +1984,7 @@
     friendsView: $('friendsView'), friendsRoot: $('friendsRoot'), recapSocial: $('recapSocial'), socialStatus: $('socialStatus'),
     gameToggle: $('gameToggle'), kidToggle: $('kidToggle'), gameBanner: $('gameBanner'), baseView: $('baseView'), baseRoot: $('baseRoot'),
     recapGame: $('recapGame'), warmRecapGame: $('warmRecapGame'),
-    planView: $('planView'), planBanner: $('planBanner'), planBannerState: $('planBannerState'), planList: $('planList'),
+    planView: $('planView'), planBanner: $('planBanner'), trainCard: $('trainCard'), trainDone: $('trainDone'), recents: $('recents'), planBannerState: $('planBannerState'), planList: $('planList'),
     planStart: $('planStart'), planWarm: $('planWarm'), planNew: $('planNew'),
     planIntro: $('planIntro'), planRecap: $('planRecap'), planRecapMsg: $('planRecapMsg'), planRecapList: $('planRecapList'),
     planRecapTime: $('planRecapTime'), planRecapRecords: $('planRecapRecords'), planBadgesWrap: $('planBadgesWrap'),
@@ -2828,27 +2839,56 @@
     if (fresh.length) confetti();
   }
 
-  function renderWarmBanner() {
-    // Étirements guidés : fait aujourd'hui si un étirement a été enregistré aujourd'hui
-    const sm = stretchMoves();
-    el.stretchBanner.hidden = !sm;
-    if (sm) {
-      const stretchIds = new Set(STRETCH_ROUTINE.map(r => r[0]));
-      const today = history.some(h => stretchIds.has(h.exId) && dayStart(h.date) === dayStart(Date.now()));
-      const secs = sm.reduce((n, m) => n + m.sec + STRETCH_PREP, 0);
-      el.stretchBanner.classList.toggle('done', today);
-      el.stretchBannerInfo.textContent = `${sm.length} étirements · ${fmt(secs)} · un côté après l'autre, sans série à gérer`;
-      el.stretchBannerState.textContent = today ? '✓ fait aujourd\'hui' : 'Se détendre →';
-    }
-    el.warmBanner.hidden = !W();
-    if (!W()) return;
-    const today = history.some(h => isWarmup(h) && dayStart(h.date) === dayStart(Date.now()));
-    const { MOVES, prepAt } = W();
-    const secs = MOVES.reduce((n, m, i) => n + m.sec + prepAt(MOVES, i), 0);
-    el.warmBanner.classList.toggle('done', today);
-    el.warmBannerInfo.textContent = `${fmt(secs)} · du plus doux au cardio, barre au milieu`;
-    el.warmBannerState.textContent = today ? '✓ fait aujourd\'hui' : 'S\'échauffer →';
+  // Carte « Ton entraînement » : ① échauffement → ② séance → ③ étirements, d'après l'historique du jour.
+  // Une séance du jour reprenable n'est pas « faite » (on propose de la reprendre).
+  function todaySteps() {
+    const t = dayStart(Date.now());
+    const todays = history.filter(h => dayStart(h.date) === t);
+    const stretchIds = new Set(STRETCH_ROUTINE.map(r => r[0]));
+    const avail = { warm: !!W(), plan: !!GD(), stretch: !!stretchMoves() };
+    const done = {
+      warm: todays.some(isWarmup),
+      plan: !resumable() && todays.some(h => !isWarmup(h) && exById(h.exId)?.group !== 'stretch'),
+      stretch: todays.some(h => stretchIds.has(h.exId)),
+    };
+    // Étape suivante : la première non faite après la dernière faite ; sinon (ex. étirement le
+    // matin seulement) la première non faite ; tout fait → null
+    const order = ['warm', 'plan', 'stretch'].filter(k => avail[k]);
+    let last = -1;
+    order.forEach((k, i) => { if (done[k]) last = i; });
+    const next = order.slice(last + 1).find(k => !done[k]) || order.find(k => !done[k]) || null;
+    return { avail, done, next };
   }
+
+  function renderTrainCard() {
+    const st = todaySteps();
+    const rows = { warm: el.warmBanner, plan: el.planBanner, stretch: el.stretchBanner };
+    const states = { warm: el.warmBannerState, plan: el.planBannerState, stretch: el.stretchBannerState };
+    const verbs = { warm: 'S\'échauffer', plan: resumable() ? 'Reprendre' : 'Commencer', stretch: 'Se détendre' };
+    el.trainCard.hidden = !Object.values(st.avail).some(Boolean);
+    let n = 0;
+    for (const k of ['warm', 'plan', 'stretch']) {
+      const row = rows[k];
+      row.hidden = !st.avail[k];
+      if (row.hidden) continue;
+      row.querySelector('.num').textContent = ++n;
+      row.classList.toggle('done', st.done[k]);
+      row.classList.toggle('next', st.next === k);
+      states[k].textContent = st.done[k] ? '✓ fait aujourd\'hui' : `${verbs[k]} ${st.next === k ? '▶' : '→'}`;
+    }
+    el.trainDone.hidden = el.trainCard.hidden || st.next !== null;
+    if (st.avail.warm) {
+      const { MOVES, prepAt } = W();
+      const secs = MOVES.reduce((s, m, i) => s + m.sec + prepAt(MOVES, i), 0);
+      el.warmBannerInfo.textContent = `${fmt(secs)} · du plus doux au cardio, barre au milieu`;
+    }
+    if (st.avail.stretch) {
+      const sm = stretchMoves();
+      const secs = sm.reduce((s, m) => s + m.sec + STRETCH_PREP, 0);
+      el.stretchBannerInfo.textContent = `${sm.length} étirements · ${fmt(secs)} · un côté après l'autre, sans série à gérer`;
+    }
+  }
+
 
   // ---------- Rendu ----------
   const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -3016,17 +3056,15 @@
     el.streakMsg.textContent = streakMessage(s, history.length);
 
     renderGameHome();
-    renderWarmBanner();
-    el.planBanner.hidden = !GD();
-    el.planBannerState.textContent = resumable() ? 'Reprendre →' : 'Commencer →';
+    renderTrainCard();
 
     el.exList.innerHTML = '';
     const ui = store.get('tt.ui', {});
     const kids = ui.kids === true;
     el.kidToggle.setAttribute('aria-checked', String(kids));
     if (kids) {
-      // Les routines guidées lancent d'autres exercices : masquées (renderWarmBanner les réaffiche)
-      el.planBanner.hidden = el.warmBanner.hidden = el.stretchBanner.hidden = true;
+      // Les routines guidées lancent d'autres exercices : carte masquée (renderTrainCard la réaffiche)
+      el.trainCard.hidden = true;
       const grid = document.createElement('div');
       grid.className = 'ex-grid';
       exercises.filter(e => e.kid).forEach(e => grid.appendChild(exCard(e, computeStats(e.id))));

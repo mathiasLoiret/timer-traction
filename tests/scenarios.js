@@ -389,7 +389,7 @@ module.exports = [
     name: 'mode-enfant', hash: '#/',
     seed: () => ({ 'tt.ui': { groups: { floor: false }, modes: { tractions: 'serie' } } }),
     run: async ({ check, $, $$, click, sleep, stored }) => {
-      const banners = () => ['#planBanner', '#warmBanner', '#stretchBanner'].map(s => getComputedStyle($(s)).display !== 'none');
+      const banners = () => ['#trainCard'].map(s => getComputedStyle($(s)).display !== 'none');
       check($('#kidToggle').getAttribute('aria-checked') === 'false' && $$('.ex-card').length === 40, 'éteint par défaut');
       click('#kidToggle'); await sleep(100);
       check($('#kidToggle').getAttribute('aria-checked') === 'true', 'allumé');
@@ -475,6 +475,42 @@ module.exports = [
   {
     name: 'capture-echauffement', shotOnly: true, height: 3600, hash: '#/echauffement', seed: () => ({}),
     run: async () => {},
+  },
+  {
+    name: 'accueil-parcours', hash: '#/', seed: () => ({}),
+    run: async ({ check, $, $$, text, step, reload }) => {
+      const nexts = () => $$('#trainCard .train-step.next').map(b => b.id);
+      const today = (exId, min = 0) => ({ date: Date.now() - min * 60e3, exId, name: exId, sets: 1, reps: exId === 'echauffement' ? 0 : 5,
+        best: exId === 'echauffement' ? 0 : 5, list: exId === 'echauffement' ? [] : [5], dur: 60 });
+      const set = h => { localStorage.setItem('tt.history', JSON.stringify(h)); return reload(); };
+      if (step === 0) {
+        check(!$('#trainCard').hidden && $$('#trainCard .train-step').length === 3, 'carte avec 3 étapes');
+        check(nexts().join() === 'warmBanner', 'rien fait : échauffement proposé : ' + nexts());
+        check(text('#warmBannerInfo').includes('6:20') && text('#stretchBannerInfo').includes('8:10'), 'durées');
+        check($('#warmBanner').getBoundingClientRect().top < $('#planBanner').getBoundingClientRect().top, 'échauffement au-dessus de la séance');
+        return set([today('echauffement')]);
+      }
+      if (step === 1) {
+        check(nexts().join() === 'planBanner' && $('#warmBanner').classList.contains('done'), 'échauffement fait : séance proposée : ' + nexts());
+        return set([today('tractions')]);
+      }
+      if (step === 2) {
+        check(nexts().join() === 'stretchBanner' && !$('#warmBanner').classList.contains('done'), 'séance sans échauffement : étirements proposés : ' + nexts());
+        return set([today('etir-epaules')]);
+      }
+      if (step === 3) {
+        check(nexts().join() === 'warmBanner', 'étirement seul (matin) : repli sur l’échauffement : ' + nexts());
+        return set([today('etir-epaules'), today('tractions', 30), today('echauffement', 60)]);
+      }
+      check(!nexts().length && !$('#trainDone').hidden, 'tout fait : journée complète');
+    },
+  },
+  {
+    name: 'accueil-parcours-sans-echauffement', hash: '#/', seed: () => ({}), without: ['warmup.js'],
+    run: async ({ check, $, $$ }) => {
+      check($('#warmBanner').hidden && !$('#planBanner').hidden, 'ligne échauffement masquée');
+      check($$('#trainCard .train-step.next').map(b => b.id).join() === 'planBanner', 'séance proposée');
+    },
   },
   {
     name: 'capture-accueil-echauffement', shotOnly: true, height: 900, hash: '#/', seed: () => ({}),
