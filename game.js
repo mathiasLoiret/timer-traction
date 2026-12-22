@@ -21,7 +21,7 @@
 
   // ---------- Règles (tout l'équilibrage est ici) ----------
   const RES = {
-    metal:   { icon: '⛏', name: 'Métal', from: 'exercices de force' },
+    metal:   { icon: '⛏', name: 'Métal', from: 'exercices de force', fromNew: 'exercices de force et HIIT' },
     energy:  { icon: '⚡', name: 'Énergie', from: 'dead hang, L-sit, gainage, marches d\'animaux, flamant rose et HIIT' },
     science: { icon: '🔬', name: 'Science', from: 'étirements et échauffement' },
   };
@@ -35,6 +35,18 @@
   };
   const PER_SET = 10, PER_WARMUP = 30;
   const DAY_CAP = 200;                               // par ressource et par jour, avant bonus
+  // Depuis le 23 décembre 2026 (heure locale), selon la date de la séance : force doublée, HIIT partagé.
+  // Ne jamais changer cette date : les gains des séances passées en dépendent.
+  const NEW_RULE_AT = new Date(2026, 11, 23).getTime();
+  const FORCE_PER_SET = 20, HIIT_PER_SET = { metal: 5, energy: 5 }, METAL_DAY_CAP = 400;
+  const isNewRule = date => date >= NEW_RULE_AT;
+  const dayCap = (res, date) => (res === 'metal' && isNewRule(date) ? METAL_DAY_CAP : DAY_CAP);
+  // Gain brut d'une série à cette date : { ressource: quantité }
+  function perSet(exId, date) {
+    if (isNewRule(date) && exId === 'hiit') return HIIT_PER_SET;
+    const res = SOURCE[exId] || 'metal';
+    return { [res]: res === 'metal' && isNewRule(date) ? FORCE_PER_SET : PER_SET };
+  }
   const STREAK_STEP = 0.05, STREAK_MAX = 0.5;        // bonus de flamme
   const BUILDING_STEP = 0.10;                        // +10 % par niveau
   const START_RATE = 0.2;                            // prime de départ sur l'ancien historique…
@@ -171,7 +183,7 @@
   const canBuy = id => !!SHIPS[id] && !isLockedShip(id) && level(state, 'chantier') >= SHIPS[id].yard;
 
   // ---------- Gains (recalculés depuis l'historique) ----------
-  // Renvoie { total: {metal…}, start: {prime de départ}, bySession: Map(id → {res, amount}) }
+  // Renvoie { total: {metal…}, start: {prime de départ}, bySession: Map(id → { ressource: gain }) }
   function earnings() {
     const total = c(), start = c(), bySession = new Map();
     const past = c();                      // brut des séances antérieures à l'activation
@@ -182,30 +194,35 @@
     const sessions = TT.history.filter(h => h && Number.isFinite(h.date)).sort((a, b) => a.date - b.date);
 
     for (const h of sessions) {
-      const res = SOURCE[h.exId] || 'metal';
       const day = TT.dayStart(h.date);
       const isEx = h.exId !== 'echauffement';
       const newDay = isEx && exDays[exDays.length - 1] !== day;
       if (newDay) exDays.push(day);
-      const raw = h.exId === 'echauffement' ? PER_WARMUP : PER_SET * Math.max(0, h.sets || 0);
-      const key = `${day}|${res}`;
-      const counted = Math.min(raw, DAY_CAP - (used.get(key) || 0));
-      used.set(key, (used.get(key) || 0) + counted);
-      if (h.date < since) { past[res] += counted; continue; }
+      const counted = {};
+      for (const [res, n] of Object.entries(isEx ? perSet(h.exId, h.date) : { science: PER_WARMUP })) {
+        const raw = isEx ? n * Math.max(0, h.sets || 0) : n;
+        const key = `${day}|${res}`, before = used.get(key) || 0;
+        counted[res] = Math.min(raw, dayCap(res, h.date) - before);
+        used.set(key, before + counted[res]);
+      }
+      if (h.date < since) { for (const res in counted) past[res] += counted[res]; continue; }
 
       // Série à la date de la séance (calculée une fois par jour d'exercice)
       if (newDay || flame === null || flameDay !== day) {
         flame = TT.streakInfo(exDays, h.date).count;
         flameDay = day;
       }
-      let mult = 1 + Math.min(STREAK_MAX, STREAK_STEP * flame);
-      for (const [id, d] of Object.entries(BUILDINGS)) {
-        if (d.boost === res) mult += BUILDING_STEP * state.buildings[id].filter(t => t <= h.date).length;
+      const gains = {};
+      for (const res in counted) {
+        let mult = 1 + Math.min(STREAK_MAX, STREAK_STEP * flame);
+        for (const [id, d] of Object.entries(BUILDINGS)) {
+          if (d.boost === res) mult += BUILDING_STEP * state.buildings[id].filter(t => t <= h.date).length;
+        }
+        for (const p of PLANETS) if (state.planets[p.id] <= h.date) mult += p.bonus[res];
+        gains[res] = Math.round(counted[res] * mult);
+        total[res] += gains[res];
       }
-      for (const p of PLANETS) if (state.planets[p.id] <= h.date) mult += p.bonus[res];
-      const amount = Math.round(counted * mult);
-      total[res] += amount;
-      bySession.set(h.id, { res, amount });
+      bySession.set(h.id, gains);
     }
     for (const k of KEYS) {
       start[k] = Math.min(START_CAP[k], Math.round(past[k] * START_RATE));
@@ -348,7 +365,7 @@
   const resourcesHtml = (bal, detail) => KEYS.map(k => {
     const boost = detail ? currentBoost(k) : 0;
     return `<div class="g-res ${k}"><b>${RES[k].icon} ${Math.max(0, bal[k]).toLocaleString('fr-FR')}</b><span>${RES[k].name}${boost ? ` · +${boost} %` : ''}</span>` +
-      (detail ? `<small>${RES[k].from}</small>` : '') + '</div>';
+      (detail ? `<small>${(isNewRule(Date.now()) && RES[k].fromNew) || RES[k].from}</small>` : '') + '</div>';
   }).join('');
   const bonusText = b => KEYS.filter(k => b[k]).map(k => `+${Math.round(b[k] * 100)} % ${RES[k].icon}`).join(' ');
 
@@ -446,7 +463,10 @@
     fx = null;
     el.innerHTML =
       `<section class="card"><div class="g-resources">${resourcesHtml(bal, true)}</div>` +
-      '<p class="empty g-help">10 par série validée (30 par échauffement). Ta flamme rapporte +5 % par séance d\'affilée, jusqu\'à +50 %.</p></section>' +
+      `<p class="empty g-help">${isNewRule(Date.now())
+        ? `${FORCE_PER_SET} par série de force, ${PER_SET} par autre série (${PER_WARMUP} par échauffement, HIIT : ${HIIT_PER_SET.metal} ⛏ + ${HIIT_PER_SET.energy} ⚡ par exercice).`
+        : `${PER_SET} par série validée (${PER_WARMUP} par échauffement).`}` +
+      ' Ta flamme rapporte +5 % par séance d\'affilée, jusqu\'à +50 %.</p></section>' +
       `<section class="card g-scene-card">${A().base(Object.fromEntries(Object.keys(BUILDINGS).map(id => [id, level(state, id)])), state.ships, scene || {})}` +
       `<p class="g-stats">Base niveau <b>${baseLevel(state)}</b> · puissance <b>${power(state)}</b> · planètes <b>${conquered(state)} / ${PLANETS.length}</b></p></section>` +
       `<section class="card"><div class="section-head"><h2>🪐 Conquête</h2><small>${TT.plural(state.battles.won, 'victoire')} · ${TT.plural(state.battles.lost, 'défaite')}</small></div>` +
@@ -480,10 +500,13 @@
   // Ressource rapportée, affichée sur la page d'un exercice et sur l'échauffement
   function resourceHint(exId) {
     if (!isOn()) return '';
-    const res = SOURCE[exId] || 'metal';
-    if (exId === 'echauffement') return `${RES[res].icon} ${PER_WARMUP} ${RES[res].name.toLowerCase()} par échauffement`;
+    if (exId === 'echauffement') return `${RES.science.icon} ${PER_WARMUP} science par échauffement`;
+    const gains = Object.entries(perSet(exId, Date.now()));
+    const by = exId === 'hiit' ? 'exercice mené au bout' : 'série';
+    if (gains.length > 1) return `${gains.map(([k, n]) => `${RES[k].icon} ${n} ${RES[k].name.toLowerCase()}`).join(' + ')} par ${by}`;
+    const [res, n] = gains[0];
     const of = { metal: 'du métal', energy: "de l'énergie", science: 'de la science' }[res];
-    return `${RES[res].icon} Rapporte ${of} · ${PER_SET} par ${exId === 'hiit' ? 'exercice mené au bout' : 'série'}`;
+    return `${RES[res].icon} Rapporte ${of} · ${n} par ${by}`;
   }
 
   // Gains d'une séance (ou de plusieurs : séance du jour), dans le récap
@@ -494,8 +517,7 @@
     if (!ids.length) { el.innerHTML = ''; return; }
     const sums = {};
     for (const id of ids) {
-      const g = bySession.get(id);
-      sums[g.res] = (sums[g.res] || 0) + g.amount;
+      for (const [res, n] of Object.entries(bySession.get(id))) sums[res] = (sums[res] || 0) + n;
     }
     const gains = Object.keys(sums)
       .map(res => (sums[res] ? `+${sums[res]} ${RES[res].icon} ${RES[res].name}` : `${RES[res].icon} Plafond du jour atteint`))

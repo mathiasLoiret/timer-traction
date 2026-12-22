@@ -331,6 +331,55 @@ test('l’état publié maximal tient sous la limite de la base', () => {
   assert.ok(JSON.stringify(G.snapshot()).length < 4000, String(JSON.stringify(G.snapshot()).length));
 });
 
+// Règle du 23 décembre 2026 : force doublée, HIIT partagé entre métal et énergie
+const SWITCH = new Date(2026, 11, 23).getTime();
+// Texte des gains du récap pour des séances [exId, date, séries] faites par une base vide
+function recap(list, over = {}) {
+  const w = world({ game: state({ startedAt: SWITCH - 48 * H, ...over }) });
+  w.clock.t = SWITCH + 20 * H;
+  list.forEach(([exId, date, sets], i) => w.history.push({ id: 's' + i, date, exId, sets, dur: 60 }));
+  const G = w.open();
+  return i => { const el = {}; G.renderRecap(el, 's' + i); return el.innerHTML.match(/<b>(.*?)<\/b>/)[1]; };
+}
+
+test('métal doublé et HIIT partagé, selon la date de la séance', () => {
+  const r = recap([['tractions', SWITCH - 1, 3], ['hiit', SWITCH - 2, 10], ['tractions', SWITCH, 3], ['hiit', SWITCH + H, 10],
+    ['lsit', SWITCH + 2 * H, 3], ['etir-dos', SWITCH + 3 * H, 1], ['echauffement', SWITCH + 4 * H, 17]]);
+  assert.strictEqual(r(0), '+30 ⛏ Métal');
+  assert.strictEqual(r(1), '+100 ⚡ Énergie');
+  assert.strictEqual(r(2), '+60 ⛏ Métal');
+  assert.strictEqual(r(3), '+50 ⛏ Métal · +50 ⚡ Énergie');
+  assert.strictEqual(r(4), '+30 ⚡ Énergie');
+  assert.strictEqual(r(5), '+10 🔬 Science');
+  assert.strictEqual(r(6), '+30 🔬 Science');
+});
+
+test('plafonds du jour : métal 200 puis 400, énergie toujours 200', () => {
+  const r = recap([['tractions', SWITCH - 5 * H, 30], ['tractions', SWITCH + H, 19], ['hiit', SWITCH + 2 * H, 10],
+    ['lsit', SWITCH + 3 * H, 30], ['hiit', SWITCH + 4 * H, 10]]);
+  assert.strictEqual(r(0), '+200 ⛏ Métal');
+  assert.strictEqual(r(1), '+380 ⛏ Métal');
+  assert.strictEqual(r(2), '+20 ⛏ Métal · +50 ⚡ Énergie');
+  assert.strictEqual(r(3), '+150 ⚡ Énergie');
+  assert.strictEqual(r(4), '⛏ Plafond du jour atteint · ⚡ Plafond du jour atteint');
+});
+
+test('HIIT : chaque part reçoit les bonus de sa ressource', () => {
+  const t = SWITCH - 40 * H;
+  const r = recap([['hiit', SWITCH + H, 10]], { buildings: { mine: [t, t], centrale: [t], labo: [], chantier: [] } });
+  assert.strictEqual(r(0), '+60 ⛏ Métal · +55 ⚡ Énergie');
+});
+
+test('textes des ressources à partir du 23 décembre', () => {
+  const w = rich();
+  w.clock.t = SWITCH;
+  const G = w.open();
+  assert.strictEqual(G.resourceHint('tractions'), '⛏ Rapporte du métal · 20 par série');
+  assert.strictEqual(G.resourceHint('lsit'), '⚡ Rapporte de l\'énergie · 10 par série');
+  assert.strictEqual(G.resourceHint('hiit'), '⛏ 5 métal + ⚡ 5 énergie par exercice mené au bout');
+  assert.strictEqual(G.resourceHint('echauffement'), '🔬 30 science par échauffement');
+});
+
 test('ressource rapportée par chaque exercice, seulement mode activé', () => {
   const G = rich().open();
   assert.strictEqual(G.resourceHint('tractions'), '⛏ Rapporte du métal · 10 par série');

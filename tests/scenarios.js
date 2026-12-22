@@ -177,7 +177,8 @@ module.exports = [
   {
     name: 'ressource-exercice', hash: '#/ex/dips', seed: base({ assaults: { n: 0, at: 1 } }),
     run: async ({ check, $, text, click, sleep }) => {
-      check(!$('#exResource').hidden && text('#exResource') === '⛏ Rapporte du métal · 10 par série', 'ressource sur la page exercice');
+      const perSet = Date.now() < new Date(2026, 11, 23).getTime() ? 10 : 20;
+      check(!$('#exResource').hidden && text('#exResource') === `⛏ Rapporte du métal · ${perSet} par série`, 'ressource sur la page exercice');
       location.hash = '#/ex/lsit'; await sleep(100);
       check(text('#exResource').includes('énergie'), 'mise à jour d’un exercice à l’autre');
       click('#mainBtn'); await sleep(7000); click('#mainBtn'); await sleep(100);
