@@ -174,3 +174,8 @@ Exécuté le 30/11/2026. Remplace l'attaque au tirage au sort décrite ci-dessus
 
 ## Étirements guidés raccourcis (2026-12-22)
 - ✅ 5 étirements en 7 tenues, 4:05 (scénarios `routine-etirements` et `accueil-parcours`).
+
+## Films et logo animé (2026-12-22)
+- ✅ Vraies vidéos (`node tests/films.js`) : les six se chargent, ont la bonne durée et se ferment seules ; captures vérifiées (planète dans son anneau, noms longs).
+- ✅ Scénarios `films-boss`, `films-ouverture`, `films-grands-moments`, `films-seance-du-jour`, `films-coupes`, `films-video-absente`, `films-sans-fichier` : enregistrement avant le film, Passer, Espace sans effet sur la séance, messages retenus, réglage, repli.
+- ⬜ À vérifier à la main : le son (volume, musique) et la fluidité sur l'appli en ligne.

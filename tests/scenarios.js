@@ -56,6 +56,21 @@ const guided = (over = {}) => `() => Object.assign({
   'tt.exercises': ['tractions', 'pompes', 'squats', 'planche', 'australiennes'].map(id => ({ id, start: 1, inc: 0, sets: 5, rest: 1, prep: 1 })),
 }, ${JSON.stringify(over)})`;
 
+// Fausse vidéo pilotée par le test : __films = films joués, __seek(t), __end()
+const fakeVideo = `
+  window.__films = [];
+  { let now = 0, cur = null;
+    const P = HTMLMediaElement.prototype, def = (k, d) => Object.defineProperty(P, k, { configurable: true, ...d });
+    def('src', { set(v) { this._film = v.split('/').pop().replace('.mp4', ''); }, get() { return this._film || ''; } });
+    def('readyState', { get: () => 4 });
+    def('error', { get: () => null });
+    def('currentTime', { get: () => (now += .0001) });
+    P.play = function () { now = 0; cur = this; __films.push(this._film); return Promise.resolve(); };
+    P.pause = P.load = () => {};
+    window.__seek = t => { now = t; };
+    window.__end = () => cur.dispatchEvent(new Event('ended')); }
+`;
+
 // HIIT accéléré : 1 s de pause et 1 s d'effort (posé avant le chargement de hiit.js)
 const fastHiit = `
   let hiit;
@@ -798,4 +813,125 @@ module.exports = [
       check(location.hash === '#/seance', 'de retour sur la séance du jour');
     },
   },
+
+  // ---------- Films ----------
+  {
+    name: 'films-boss', hash: '#/base', seed: base(), before: fakeVideo,
+    run: async ({ check, $, text, click, sleep, stored }) => {
+      click('button[data-g="fight"]');
+      check(!!stored('tt.fight'), 'combat enregistré avant le film');
+      await sleep(400);
+      check(!!$('dialog.film[open]') && __films.at(-1) === 'arrivee', 'film d’arrivée affiché');
+      __seek(1); await sleep(300);
+      check(!$('.film-planet.on'), 'planète cachée pendant l’alerte');
+      __seek(3.3); await sleep(300);
+      check(!!$('.film-planet.on svg') && text('.film-text.on') === 'Golem de Caillou-7', 'planète et nom du boss par-dessus la vidéo');
+      click('.film-skip'); await sleep(100);
+      check(!$('dialog.film') && text('#gTarget').includes('Manche 1 / 10'), 'Passer rend le combat');
+      check(stored('tt.ui').bossFilm === 'caillou:0', 'arrivée mémorisée');
+      let rounds = 0;
+      while (window.TTGame.pendingFight() && rounds++ < 10) {
+        const f = window.TTGame.pendingFight();
+        const threat = ['salve', 'barrage', 'nova'].includes(f.intent.kind);
+        click(`button[data-c="order"][data-type="chasseur"][data-action="${threat ? 'esquive' : 'tir'}"]`);
+        click('button[data-c="validate"]');
+      }
+      check(!!stored('tt.game').planets.caillou, 'victoire enregistrée avant le film');
+      await sleep(400);
+      check(__films.at(-1) === 'victoire', 'film de victoire');
+      __seek(3); await sleep(300);
+      check(text('dialog.film').includes('Caillou-7') && text('dialog.film').includes('Planète conquise'), 'planète nommée');
+      check(document.querySelectorAll('.film-planet.on').length === 1, 'une seule planète à la fois');
+      check(!$('#toast').classList.contains('show'), 'messages retenus pendant le film');
+      __end(); await sleep(700);
+      check(!$('dialog.film') && $('#toast').classList.contains('show'), 'messages affichés après le film');
+    },
+  },
+  {
+    name: 'films-ouverture', hash: '#/', seed: () => ({}), before: fakeVideo,
+    run: async ({ check, $, click, sleep }) => {
+      click('#gameToggle'); await sleep(300);
+      check(__films.join() === 'ouverture', 'ouverture à la première activation');
+      __end(); await sleep(100);
+      click('#gameToggle'); click('#gameToggle'); await sleep(300);
+      check(__films.length === 1, 'pas aux suivantes');
+      location.hash = '#/base'; await sleep(200);
+      click('button[data-g="film"]'); await sleep(300);
+      check(__films.length === 2 && !!$('dialog.film[open]'), 'Revoir l’ouverture');
+      location.hash = '#/'; await sleep(200);
+      check(!$('dialog.film'), 'changer de page ferme le film');
+    },
+  },
+  {
+    // 100e séance ET 5e étoile des tractions (4 999 + 1 → 5 000) : deux films à la suite
+    name: 'films-grands-moments', hash: '#/ex/tractions', before: fakeVideo,
+    seed: () => ({
+      'tt.exercises': [{ id: 'tractions', start: 1, inc: 0, sets: 1, rest: 1, prep: 1 }], 'tt.ui': { modes: { tractions: 'serie' } },
+      'tt.history': Array.from({ length: 99 }, (_, i) => ({ date: Date.now() - (i + 1) * 20 * 864e5, exId: 'tractions', name: 'Tractions', sets: 1, reps: i ? 50 : 99, best: 50, list: [50], dur: 60 })),
+    }),
+    run: async ({ check, $, text, click, sleep, stored }) => {
+      click('#mainBtn'); await sleep(300);
+      check(stored('tt.history').length === 100, 'séance enregistrée avant le film');
+      check(__films.join() === 'seances', 'film des 100 séances d’abord');
+      const before = stored('tt.history').length;
+      $('.film-skip').dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true }));
+      check(!$('#recap').hidden && stored('tt.history').length === before, 'Espace ne pilote pas la séance derrière');
+      __end(); await sleep(400);
+      check(__films.join() === 'seances,etoiles', 'puis les 5 étoiles');
+      __seek(3); await sleep(300);
+      check(text('dialog.film').includes('Tractions') && text('dialog.film').includes('5 étoiles'), 'exercice nommé');
+      __end(); await sleep(200);
+      check(!$('dialog.film') && !$('#recap').hidden, 'retour au récap');
+    },
+  },
+  {
+    // Pendant la séance du jour, le film attend le récap : il cacherait la récup
+    name: 'films-seance-du-jour', hash: '#/seance', before: fakeVideo,
+    seed: guided({ 'tt.history': Array.from({ length: 99 }, (_, i) => ({ date: Date.now() - (i + 1) * 20 * 864e5, exId: 'lsit', name: 'L-sit hang', sets: 1, reps: 1, best: 1, list: [1], dur: 60 })) }),
+    run: async ({ check, $, click, sleep, stored }) => {
+      click('#planStart'); await sleep(200);
+      for (let n = 0; n < 80 && stored('tt.history').length < 100; n++) { click('#mainBtn'); await sleep(150); }
+      check(stored('tt.history').length === 100 && !__films.length, 'aucun film entre deux exercices');
+      for (let n = 0; n < 6 && location.hash === '#/seance/go'; n++) { click('#guideSkip'); await sleep(200); }
+      await sleep(300);
+      check(!$('#planRecap').hidden && __films.join() === 'seances', 'film au récap');
+    },
+  },
+  {
+    name: 'films-coupes', hash: '#/reglages', seed: () => ({}), before: fakeVideo,
+    run: async ({ check, $, click, sleep, stored }) => {
+      check($('#filmsOn').checked, 'allumés par défaut');
+      click('#filmsOn');
+      check(stored('tt.ui').films === false, 'choix mémorisé');
+      location.hash = '#/'; await sleep(100);
+      click('#gameToggle'); await sleep(300);
+      check(!__films.length && !$('dialog.film') && $('#toast').classList.contains('show'), 'aucun film, message normal');
+    },
+  },
+  {
+    // Fichier vidéo absent, puis films.js absent : tout marche comme avant
+    name: 'films-video-absente', hash: '#/', seed: () => ({}),
+    run: async ({ check, $, click, sleep }) => {
+      click('#gameToggle'); await sleep(900);
+      check(!$('dialog.film') && !TTFilms.busy() && $('#toast').classList.contains('show'), 'on renonce au film');
+    },
+  },
+  {
+    name: 'films-sans-fichier', hash: '#/base', seed: base(), without: ['films.js'],
+    run: async ({ check, $, text, click, sleep, stored }) => {
+      click('button[data-g="fight"]');
+      let rounds = 0;
+      while (window.TTGame.pendingFight() && rounds++ < 10) {
+        const f = window.TTGame.pendingFight();
+        const threat = ['salve', 'barrage', 'nova'].includes(f.intent.kind);
+        click(`button[data-c="order"][data-type="chasseur"][data-action="${threat ? 'esquive' : 'tir'}"]`);
+        click('button[data-c="validate"]');
+      }
+      check(!!stored('tt.game').planets.caillou, 'combat normal');
+      check(!$('button[data-g="film"]'), 'pas de bouton');
+      location.hash = '#/reglages'; await sleep(100);
+      check($('#filmsSet').hidden, 'réglage masqué');
+    },
+  },
+  { name: 'capture-logo', shotOnly: true, height: 500, hash: '#/', seed: base(), run: async () => {} },
 ];

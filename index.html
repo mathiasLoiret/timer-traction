@@ -116,9 +116,51 @@
   .btn-fail { color: var(--danger); background: transparent; border-color: rgba(255, 77, 94, .5); }
   .btn-fail:hover { border-color: var(--danger); background: rgba(255, 77, 94, .08); }
 
+  .set-films { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; cursor: pointer; }
+  .set-films input { width: 20px; height: 20px; accent-color: var(--go); }
+
   /* ===== Accueil ===== */
   .hero { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
   .brand { font-family: var(--display); font-weight: 800; letter-spacing: .18em; font-size: .95rem; color: var(--go); }
+  .hero-title { display: flex; align-items: center; gap: 16px; }
+  /* Logo animé (même dessin que icon.svg) : l'anneau se trace, l'haltère bascule, le chrono bat une fois.
+     L'état sans animation est l'état final : rien à prévoir pour prefers-reduced-motion. */
+  .logo-btn { background: none; border: none; padding: 0; flex: none; line-height: 0; }
+  .logo { width: clamp(64px, 9vw, 92px); overflow: visible; }
+  .logo .l-crown, .logo .l-bell { fill: var(--gold); }
+  .logo .l-track, .logo .l-ring { fill: none; stroke: var(--track); stroke-width: 7; }
+  .logo .l-ring { stroke: var(--go); stroke-linecap: round; stroke-dasharray: 100 200; }
+  .logo .l-bell { transform-origin: 32px 36px; }
+  .logo .l-crown { transform-origin: 32px 11px; }
+  .logo { animation: l-beat .45s 1.15s ease-out; }
+  .logo .l-ring { animation: l-draw .85s cubic-bezier(.6, 0, .2, 1) both; }
+  .logo .l-bell { animation: l-swing .8s .35s cubic-bezier(.2, 1.5, .4, 1) both; }
+  .logo .l-crown { animation: l-press .3s 1.05s ease-in-out; }
+  @keyframes l-draw { from { stroke-dashoffset: 100; opacity: 0; } 8% { opacity: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes l-swing { from { transform: rotate(-150deg) scale(0); } to { transform: none; } }
+  @keyframes l-press { 50% { transform: translateY(4px); } }
+  @keyframes l-beat { 35% { transform: scale(1.12); } }
+
+  /* ===== Films (films.js) ===== */
+  .film { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: none; background: var(--bg); overflow: hidden; }
+  .film[open] { display: grid; place-items: center; animation: film-in .18s ease-out; }
+  html:has(.film[open]) { overflow: hidden; }
+  .film::backdrop { background: var(--bg); }
+  @keyframes film-in { from { opacity: 0; } }
+  .film-stage { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; overflow: hidden; container-type: inline-size; }
+  .film-stage video { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .film-part { position: absolute; transform: translate(-50%, -50%); visibility: hidden; }
+  .film-part.on { visibility: visible; }
+  .film-planet svg { display: block; width: 100%; height: auto; }
+  .film-planet.pop.on { animation: film-pop .4s cubic-bezier(.2, 1.7, .4, 1); }
+  .film-text { font-family: var(--display); font-weight: 800; font-size: calc(var(--size) * 1cqw); line-height: 1; white-space: nowrap; text-transform: uppercase; color: var(--text); font-variant-numeric: tabular-nums; }
+  .film-text.on { animation: film-pop .28s cubic-bezier(.2, 1.7, .4, 1); }
+  .film-text.gold { color: var(--gold); }
+  .film-text.go { color: var(--go); }
+  .film-text.danger { color: var(--danger); }
+  .film-text.ink { color: var(--gold-ink); }
+  @keyframes film-pop { from { opacity: 0; transform: translate(-50%, -50%) scale(.6); } }
+  .film-skip { position: fixed; right: 22px; bottom: 20px; background: rgba(10, 13, 19, .7); }
   .hero h1 { font-size: clamp(2.4rem, 6vw, 3.4rem); line-height: 1; margin-top: 6px; }
 
   .streak {
@@ -813,9 +855,19 @@
   <!-- ===================== ACCUEIL ===================== -->
   <div id="homeView">
     <header class="hero">
-      <div>
-        <div class="brand">TIMER TRACTION</div>
-        <h1 id="greet">On grimpe ?</h1>
+      <div class="hero-title">
+        <button class="logo-btn" id="logoBtn" aria-label="Rejouer l'animation du logo" title="Timer traction">
+          <svg class="logo" id="logo" viewBox="0 0 64 64" aria-hidden="true">
+            <rect class="l-crown" x="26" y="5" width="12" height="6" rx="2"/>
+            <circle class="l-track" cx="32" cy="36" r="20"/>
+            <path class="l-ring" pathLength="100" d="M32 16a20 20 0 1 1-20 20"/>
+            <g class="l-bell"><g transform="rotate(-35 32 36)"><rect x="20" y="34" width="24" height="4" rx="1"/><rect x="19" y="28" width="5" height="16" rx="2"/><rect x="40" y="28" width="5" height="16" rx="2"/></g></g>
+          </svg>
+        </button>
+        <div>
+          <div class="brand">TIMER TRACTION</div>
+          <h1 id="greet">On grimpe ?</h1>
+        </div>
       </div>
       <div class="hero-links">
         <button class="game-toggle" id="gameToggle" role="switch" aria-checked="false" title="Base stellaire : tes entraînements construisent un empire" hidden>🚀 Mode spatial <i aria-hidden="true"></i></button>
@@ -1038,6 +1090,7 @@
       <p>Enregistrés automatiquement, propres à ce navigateur.</p>
       <button class="btn-link btn-danger" id="resetAll">Tout réinitialiser</button>
     </div>
+    <label class="set-films" id="filmsSet" hidden><input type="checkbox" id="filmsOn"> 🎬 Films : boss, ouverture du mode spatial et grands moments</label>
     <div id="settingsRoot"></div>
   </div>
 
@@ -1180,6 +1233,7 @@
 <script src="hiit.js"></script>
 <script src="demos.js"></script>
 <!-- Mode « Base stellaire » (facultatif) -->
+<script src="films.js"></script>
 <script src="game-art.js"></script>
 <script src="combat.js"></script>
 <script src="combat-ui.js"></script>
@@ -2112,6 +2166,8 @@
     if (any && S()) S().renderRecap(el.planRecapSocial); else el.planRecapSocial.innerHTML = '';
     el.planRecapGame.innerHTML = '';
     if (any) G()?.renderRecap(el.planRecapGame, run.done);
+    // Pas de film pendant la séance (il cacherait la récup) : ils sont joués ici
+    if (any) party(run.done, fresh, false);
   }
 
   function renderPlan() {
@@ -2601,7 +2657,7 @@
     }
     renderRecap({ list, total, best, dur, p, recSession, recSet, fresh });
     G()?.renderRecap(el.recapGame, entry.id);
-    if (recSession || recSet || fresh.length) confetti();
+    party([entry.id], fresh, recSession || recSet || fresh.length);
   }
 
   // ---------- Échauffement ----------
@@ -2854,17 +2910,19 @@
     const total = rt.moves.length;
     const n = warmDoneCount();
     const dur = Math.round((Date.now() - warm.startedAt) / 1000);
-    let fresh = [], savedId = null;
+    let fresh = [], savedId = null, savedIds = [];
     warm.saved = n >= rt.min;
     if (warm.saved) {
       if (stretch) {
-        savedId = saveStretchRoutine()[0];
+        savedIds = saveStretchRoutine();
+        savedId = savedIds[0];
       } else {
         // reps = 0 : une ancienne version de l'app, qui ne connaît pas l'échauffement, le
         // rattacherait au premier exercice (de même pour le HIIT, sans répétitions comptées) ; ainsi elle ne gonfle aucun total ni record.
         const what = hiit ? HIIT : WARMUP;
         const entry = { date: Date.now(), exId: what.id, name: what.name, sets: n, reps: 0, best: 0, list: [], dur };
         entry.id = savedId = sessionId(entry);
+        savedIds = [savedId];
         history.unshift(entry);
       }
       history.sort((x, y) => y.date - x.date); // plus récent en premier
@@ -2889,7 +2947,7 @@
     $('warmDone').textContent = afterWarm ? 'Continuer la séance du jour →' : 'Choisir un exercice';
     showWarmPanel(el.warmRecap);
     window.scrollTo(0, 0);
-    if (fresh.length) confetti();
+    party(savedIds, fresh, fresh.length);
   }
 
   // Carte « Ton entraînement » : ① échauffement → ② séance → ③ étirements, d'après l'historique du jour.
@@ -3343,7 +3401,10 @@
       `<button data-go="${e.id}">Aller à l'exercice →</button></div></div></details>`;
   }
 
+  $('filmsOn').addEventListener('change', e => F()?.setEnabled(e.target.checked));
   function renderSettingsPage(openId) {
+    $('filmsSet').hidden = !F();
+    $('filmsOn').checked = !!F()?.enabled();
     el.settingsRoot.innerHTML = GROUPS.map(([g, title]) =>
       `<h2 class="ex-group">${escapeHtml(title)}</h2>` +
       exercises.filter(e => e.group === g).map(e => settingsCard(e, e.id === openId)).join('')).join('');
@@ -3480,9 +3541,10 @@
   let toastBusy = false;
   function toast(text) {
     toastQueue.push(text);
-    if (!toastBusy) nextToast();
+    if (!toastBusy) { toastBusy = true; setTimeout(nextToast, 0); } // un film lancé dans la foulée passe d'abord
   }
   function nextToast() {
+    if (F()?.busy()) { setTimeout(nextToast, 300); return; }        // le film cacherait le message
     const t = toastQueue.shift();
     if (!t) { toastBusy = false; return; }
     toastBusy = true;
@@ -3491,6 +3553,29 @@
     setTimeout(() => { el.toast.classList.remove('show'); setTimeout(nextToast, 400); }, 2600);
   }
   function celebrate(text) { toast('🏆 ' + text); confetti(); }
+
+  // Films des grands moments, puis confettis. `ids` : séances qui viennent d'être enregistrées ;
+  // `fresh` : badges débloqués. Sans film (absent, coupé, trop long à charger), seulement les confettis.
+  function milestoneFilms(ids, fresh) {
+    const list = [];
+    if (fresh.some(b => b.id === 's100')) list.push(['seances', { title: '100', sub: 'Séances' }]);
+    if (fresh.some(b => b.id === 'st30')) list.push(['flamme', { title: '30', sub: 'Séances d\'affilée' }]);
+    const done = {};
+    for (const h of history.map(norm)) if (ids.includes(h.id)) done[h.exId] = (done[h.exId] || 0) + h.reps;
+    for (const [exId, reps] of Object.entries(done)) {
+      const ex = exercises.find(e => e.id === exId), goal = ex?.stars[4];
+      if (!goal) continue;
+      const { total } = computeStats(exId);
+      if (total >= goal && total - reps < goal) list.push(['etoiles', { title: ex.name, sub: `5 étoiles · ${fmtVal(ex, total)}` }]);
+    }
+    return list;
+  }
+  function party(ids, fresh, festive) {
+    const films = F() ? milestoneFilms(ids, fresh) : [];
+    const shown = films.map(([id, data]) => F().play(id, data));
+    if (!festive && !films.length) return;
+    if (shown.length) Promise.all(shown).then(confetti); else confetti();
+  }
 
   let parts = [], confettiRaf = null;
   function confetti() {
@@ -3620,6 +3705,8 @@
   $('settingsBack').addEventListener('click', () => { location.hash = '#/'; });
   $('baseBack').addEventListener('click', () => { location.hash = '#/'; });
   el.gameBanner.addEventListener('click', () => { location.hash = '#/base'; });
+  // Rejoue l'animation du logo
+  $('logoBtn').addEventListener('click', () => { const l = $('logo'); l.replaceWith(l.cloneNode(true)); });
   el.gameToggle.addEventListener('click', () => { G().toggle(); renderGameHome(); });
   el.kidToggle.addEventListener('click', () => {
     const ui = store.get('tt.ui', {});
@@ -3800,6 +3887,7 @@
   // ---------- Module social (social.js, facultatif) ----------
   const S = () => window.TTSocial || null;
   const G = () => window.TTGame || null; // mode spatial (game.js, facultatif)
+  const F = () => window.TTFilms || null; // films (films.js, facultatif)
   const TT = {
     get history() { return history; },
     get unlocked() { return unlocked; },
@@ -3811,6 +3899,7 @@
 
   // ---------- Init ----------
   // Le jeu d'abord : les badges des boss se lisent dans son état
+  try { F()?.init(TT); } catch (e) { console.error('[films] init impossible', e); window.TTFilms = null; }
   try { G()?.init(TT); } catch (e) { console.error('[game] init impossible', e); window.TTGame = null; }
   checkBadges(); // synchronise les badges avec un historique existant
   showStorageWarning();

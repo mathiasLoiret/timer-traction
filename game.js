@@ -401,8 +401,24 @@
       `<span>carburant ${costHtml(c(0, t.fuel), bal)}</span></div>` +
       (why ? `<p class="g-why">${reasons[why] || ''}</p>` : '') + '</div></div>';
   }
+  // ---------- Films (films.js, facultatif) ----------
+  // Arrivée d'un boss : une seule fois par cible, pas à chaque nouvel essai
+  const bossKey = t => `${t.bossId}:${t.tier}`;
+  const bossSeen = () => TT.store.get('tt.ui', {}).bossFilm === bossKey(currentTarget());
+  function arrivalFilm() {
+    const t = currentTarget();
+    if (!window.TTFilms || bossSeen()) return;
+    window.TTFilms.play('arrivee', { planet: A().planet(t.planetIndex), title: CB().BOSSES[t.bossId].name, sub: `${t.name} · puissance ${t.defense}` })
+      .then(shown => { if (shown) TT.store.set('tt.ui', { ...TT.store.get('tt.ui', {}), bossFilm: bossKey(t) }); });
+  }
+  const victoryFilm = (t, rounds) => window.TTFilms?.play('victoire', {
+    planet: A().planet(t.planetIndex), kicker: t.tier ? `Palier ${t.tier} franchi` : 'Planète conquise', title: PLANETS[t.planetIndex].name,
+    sub: `Victoire en ${TT.plural(rounds, 'manche')}`,
+  }) || Promise.resolve(false);
+
   function mountFight(el, fight) {
     const t = currentTarget();
+    window.TTFilms?.prepare('victoire');
     window.TTCombatUI.mount(el, {
       fight, title: `${CB().BOSSES[fight.bossId].name} · ${t.name}`,
       names: Object.fromEntries(Object.entries(SHIPS).map(([id, d]) => [id, d.squad])),
@@ -410,7 +426,7 @@
       onRound(orders) {
         const next = submitRound(orders, fight.round);
         render(root);
-        if (next?.status === 'won') { TT.toast(`🪐 ${t.name} : victoire !`); TT.confetti(); }
+        if (next?.status === 'won') { victoryFilm(t, next.round).then(TT.confetti); TT.toast(`🪐 ${t.name} : victoire !`); }
         if (next && next.status !== 'on') showConquest();
       },
       onAbandon() { abandonFight(); render(root); showConquest(); },
@@ -451,7 +467,8 @@
         report = null;
         if (b.dataset.g === 'build') build(b.dataset.id);
         else if (b.dataset.g === 'ship') buy(b.dataset.id);
-        else if (b.dataset.g === 'fight') { if (startFight()) { render(root); showConquest(); } else render(root); }
+        else if (b.dataset.g === 'film') window.TTFilms?.play('ouverture');
+        else if (b.dataset.g === 'fight') { if (startFight()) { render(root); showConquest(); arrivalFilm(); } else render(root); }
       });
     }
     root = el;
@@ -468,7 +485,8 @@
         : `${PER_SET} par série validée (${PER_WARMUP} par échauffement).`}` +
       ' Ta flamme rapporte +5 % par séance d\'affilée, jusqu\'à +50 %.</p></section>' +
       `<section class="card g-scene-card">${A().base(Object.fromEntries(Object.keys(BUILDINGS).map(id => [id, level(state, id)])), state.ships, scene || {})}` +
-      `<p class="g-stats">Base niveau <b>${baseLevel(state)}</b> · puissance <b>${power(state)}</b> · planètes <b>${conquered(state)} / ${PLANETS.length}</b></p></section>` +
+      `<p class="g-stats">Base niveau <b>${baseLevel(state)}</b> · puissance <b>${power(state)}</b> · planètes <b>${conquered(state)} / ${PLANETS.length}</b>` +
+      `${window.TTFilms?.enabled() ? ' <button class="btn-link" data-g="film">🎬 Revoir l\'ouverture</button>' : ''}</p></section>` +
       `<section class="card"><div class="section-head"><h2>🪐 Conquête</h2><small>${TT.plural(state.battles.won, 'victoire')} · ${TT.plural(state.battles.lost, 'défaite')}</small></div>` +
       `<div id="gTarget">${fight ? '' : targetHtml(bal)}</div>` +
       `<ol class="g-galaxy">${PLANETS.map((p, i) => {
@@ -481,6 +499,7 @@
       `<div class="g-grid">${Object.entries(SHIPS).map(e => shipHtml(e, bal)).join('')}</div></section>` +
       (window.TTSocial?.empireHtml?.() || '');
     if (fight) mountFight(el.querySelector('#gTarget'), fight);
+    else if (!canFight() && !bossSeen()) window.TTFilms?.prepare('arrivee');
   }
 
   // Bandeau d'accueil
@@ -539,6 +558,7 @@
     save();
     ensureAssaults();
     if (!state.on) return TT.toast('Mode spatial désactivé : ta base est conservée');
+    if (first) window.TTFilms?.play('ouverture');
     const { start } = earnings();
     const gift = KEYS.filter(k => start[k]).map(k => `${start[k]} ${RES[k].icon}`).join(' · ');
     TT.toast(first && gift ? `🚀 Prime de départ : ${gift}` : '🚀 Mode spatial activé');
