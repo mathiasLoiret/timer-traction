@@ -2616,8 +2616,9 @@
 
   // Routine d'étirements guidés : les mouvements viennent des démonstrations (demos.js) et des
   // exercices d'étirement ; chaque étirement mené au bout devient une séance de cet exercice.
-  const STRETCH_ROUTINE = [['etir-epaules', 1], ['etir-triceps', 2], ['etir-cou', 2], ['etir-dos', 1], ['etir-hanches', 2],
-    ['etir-quads', 2], ['etir-ischios', 1], ['etir-mollets', 2], ['etir-papillon', 1]]; // [id, nombre de côtés]
+  // Ce que la séance a sollicité, debout puis au sol (un seul passage), pour finir au calme.
+  const STRETCH_ROUTINE = [['etir-epaules', 1], ['etir-hanches', 2], ['etir-pigeon', 2], ['etir-poignets', 1], ['etir-dos', 1]]; // [id, nombre de côtés]
+  const stretchCount = moves => new Set(moves.map(m => m.exId)).size; // un étirement à deux côtés compte une fois
   const STRETCH_PREP = 5;
   function stretchMoves() {
     const D = window.TTDemos;
@@ -2681,7 +2682,7 @@
     const stretch = rt.kind === 'stretch';
     renderResource(el.warmResource, stretch ? MOVES[0].exId : rt.kind === 'hiit' ? HIIT.id : WARMUP.id);
     el.warmIntroText.textContent = stretch
-      ? `${MOVES.length} étirements en ${fmt(warmTotalSec())}, enchaînés automatiquement avec des bips, un côté après l'autre. ` +
+      ? `${stretchCount(MOVES)} étirements en ${fmt(warmTotalSec())}, enchaînés automatiquement avec des bips, un côté après l'autre. ` +
         'Chaque étirement mené au bout est enregistré comme une séance (étoiles et badges). Respire, sans jamais forcer jusqu\'à la douleur.'
       : rt.kind === 'hiit'
       ? `${MOVES.length} exercices en ${fmt(warmTotalSec())}, enchaînés automatiquement avec des bips. Va à ton rythme : une version plus facile ` +
@@ -2971,7 +2972,7 @@
     if (st.avail.stretch) {
       const sm = stretchMoves();
       const secs = sm.reduce((s, m) => s + m.sec + STRETCH_PREP, 0);
-      el.stretchBannerInfo.textContent = `${sm.length} étirements · ${fmt(secs)} · un côté après l'autre, sans série à gérer`;
+      el.stretchBannerInfo.textContent = `${stretchCount(sm)} étirements · ${fmt(secs)} · épaules, hanches, fessiers, avant-bras, dos`;
     }
   }
 

@@ -447,16 +447,16 @@ module.exports = [
   },
   {
     name: 'routine-etirements', hash: '#/',
-    seed: () => ({ 'tt.exercises': [{ id: 'etir-epaules', start: 1, inc: 0, sets: 1, rest: 15, prep: 5 }, { id: 'etir-triceps', start: 1, inc: 0, sets: 2, rest: 15, prep: 5 }] }),
+    seed: () => ({ 'tt.exercises': [{ id: 'etir-epaules', start: 1, inc: 0, sets: 1, rest: 15, prep: 5 }, { id: 'etir-hanches', start: 1, inc: 0, sets: 2, rest: 15, prep: 5 }] }),
     run: async ({ check, $, $$, text, click, sleep, stored }) => {
-      check(!$('#stretchBanner').hidden, 'bandeau d\'accueil');
+      check(!$('#stretchBanner').hidden && text('#stretchBannerInfo').startsWith('5 étirements'), 'bandeau d\'accueil : ' + text('#stretchBannerInfo'));
       click('#stretchBanner'); await sleep(100);
       check(location.hash === '#/etirements' && text('#warmTitle') === 'Étirements guidés', 'page de la routine');
-      check($$('#warmList li').length === 14, '14 étirements dans la liste : ' + $$('#warmList li').length);
-      click('#warmStart'); await sleep(14500);   // épaules (5 + 1 s), triceps 1er côté (5 + 1 s), 2e côté en préparation
+      check($$('#warmList li b').map(b => b.textContent.replace(/^\d+\. (Étirement )?/, '')).join(' | ') === 'épaules | hanches · 1er côté | hanches · 2e côté | fessiers (pigeon) · 1er côté | fessiers (pigeon) · 2e côté | poignets | dos (posture de l\'enfant)', 'les 7 tenues dans l\'ordre : ' + text('#warmList'));
+      click('#warmStart'); await sleep(14500);   // épaules (5 + 1 s), hanches 1er côté (5 + 1 s), 2e côté en préparation
       click('#warmStop'); await sleep(100);
       const h = stored('tt.history') || [];
-      check(h.length === 2 && h[0].exId === 'etir-triceps' && h[1].exId === 'etir-epaules', 'une séance par étirement : ' + h.map(x => x.exId));
+      check(h.length === 2 && h[0].exId === 'etir-hanches' && h[1].exId === 'etir-epaules', 'une séance par étirement : ' + h.map(x => x.exId));
       check(h[0].sets === 1 && h[0].list[0] === 1, 'durée tenue enregistrée');
       check(!$('#warmRecap').hidden && text('#warmRecapKicker') === 'Étirements terminés', 'récap');
       check(text('#warmStreak').includes('🔥'), 'compte pour la série');
@@ -524,6 +524,10 @@ module.exports = [
     run: async () => {},
   },
   {
+    name: 'capture-etirements', shotOnly: true, height: 900, hash: '#/etirements', seed: () => ({}),
+    run: async () => {},
+  },
+  {
     name: 'echauffement-unique', hash: '#/', seed: () => ({}),
     run: async ({ check, $, $$, text, click, sleep }) => {
       check(!$('#warmBanner').hidden && !$('#caliBanner') && !$('#warmSplit'), 'un seul bouton d’échauffement');
@@ -554,7 +558,7 @@ module.exports = [
         check(!$('#trainCard').hidden && $$('#trainCard .train-step').length === 4 && text('#hiitBanner .num') === 'ou', 'carte avec 3 étapes et le HIIT en alternative');
         check($('#recents').hidden, 'pas de récents sans historique');
         check(nexts().join() === 'warmBanner', 'rien fait : échauffement proposé : ' + nexts());
-        check(text('#warmBannerInfo').includes('6:20') && text('#stretchBannerInfo').includes('8:10'), 'durées');
+        check(text('#warmBannerInfo').includes('6:20') && text('#stretchBannerInfo').includes('4:05'), 'durées');
         check($('#warmBanner').getBoundingClientRect().top < $('#planBanner').getBoundingClientRect().top, 'échauffement au-dessus de la séance');
         return set([today('echauffement')]);
       }

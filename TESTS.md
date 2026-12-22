@@ -171,3 +171,6 @@ Exécuté le 30/11/2026. Remplace l'attaque au tirage au sort décrite ci-dessus
 - ✅ `tests/hiit.test.js` : 10 exercices dans l'ordre, 10 min pile, poses complètes et dans le cadre.
 - ✅ Scénarios `hiit-complet` (déroulé, 5 exercices sur 10 enregistrés, flamme, badge, séance du jour cochée, historique), `hiit-trop-court` (4 exercices : rien d'enregistré), `hiit-sans-fichier` (ligne masquée, anciennes données intactes).
 - ⬜ À vérifier à la main : ressemblance des gestes avec la vidéo (pompe scorpion, squat cosaque, gainage d'un côté à l'autre), écrits d'après les sous-titres seulement.
+
+## Étirements guidés raccourcis (2026-12-22)
+- ✅ 5 étirements en 7 tenues, 4:05 (scénarios `routine-etirements` et `accueil-parcours`).
