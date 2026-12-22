@@ -166,3 +166,8 @@ Exécuté le 30/11/2026. Remplace l'attaque au tirage au sort décrite ci-dessus
 
 ## Accueil « Ton entraînement » (2026-12-21)
 - ✅ Carte à 3 étapes (scénarios `accueil-parcours`, `accueil-parcours-sans-echauffement`) : étape suivante selon l'historique du jour (rien → échauffement, échauffement → séance, séance seule → étirements, étirement seul → repli sur l'échauffement, tout → « Journée complète »), ligne masquée sans `warmup.js`. Récents (`accueil-recents`) : 4 exercices distincts, sans échauffement, un clic ouvre l'exercice. « Étirements guidés → » dans les récaps (`recap-etirements`, `seance-recap`), absent après un étirement. 42 / 42 scénarios e2e, 91 tests unitaires ; captures de l'accueil et du récap vérifiées.
+
+## HIIT de 10 min (2026-12-22)
+- ✅ `tests/hiit.test.js` : 10 exercices dans l'ordre, 10 min pile, poses complètes et dans le cadre.
+- ✅ Scénarios `hiit-complet` (déroulé, 5 exercices sur 10 enregistrés, flamme, badge, séance du jour cochée, historique), `hiit-trop-court` (4 exercices : rien d'enregistré), `hiit-sans-fichier` (ligne masquée, anciennes données intactes).
+- ⬜ À vérifier à la main : ressemblance des gestes avec la vidéo (pompe scorpion, squat cosaque, gainage d'un côté à l'autre), écrits d'après les sous-titres seulement.

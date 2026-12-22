@@ -527,6 +527,7 @@
   .train-step:hover { background: rgba(255, 255, 255, .04); border-color: var(--border); }
   #warmBanner { --c: var(--rest); }
   #planBanner { --c: var(--go); }
+  #hiitBanner { --c: var(--gold); }
   #stretchBanner { --c: var(--blue); }
   .train-step .num {
     flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--border);
@@ -847,6 +848,11 @@
         <span class="txt"><b>Séance du jour</b><small>Tirage · poussée · jambes · gainage · environ 25 min</small></span>
         <span class="state" id="planBannerState"></span>
       </button>
+      <button class="train-step" id="hiitBanner" hidden>
+        <span class="num">ou</span><span class="ic">⚡</span>
+        <span class="txt"><b>HIIT 10 min</b><small id="hiitBannerInfo"></small></span>
+        <span class="state" id="hiitBannerState"></span>
+      </button>
       <div class="recents" id="recents" hidden></div>
       <button class="train-step" id="stretchBanner" hidden>
         <span class="num"></span><span class="ic">🧘</span>
@@ -1003,7 +1009,7 @@
       <div class="kicker" id="warmRecapKicker"></div>
       <h2 id="warmRecapMsg"></h2>
       <div class="stats3">
-        <div><b id="warmSumMoves">0</b><span>mouvements faits</span></div>
+        <div><b id="warmSumMoves">0</b><span id="warmSumLabel">mouvements faits</span></div>
         <div><b id="warmSumTime">0:00</b><span>durée</span></div>
       </div>
       <div class="new-badges" id="warmBadgesWrap" hidden>
@@ -1015,6 +1021,7 @@
       <div id="warmRecapSocial"></div>
       <div class="actions">
         <button class="btn-go" id="warmDone">Choisir un exercice</button>
+        <button class="btn-ghost" id="warmStretch" hidden>🧘 Étirements guidés →</button>
         <button class="btn-ghost" id="warmAgain">Recommencer</button>
       </div>
     </section>
@@ -1170,6 +1177,7 @@
 <script src="social.js"></script>
 <script src="figures.js"></script>
 <script src="warmup.js"></script>
+<script src="hiit.js"></script>
 <script src="demos.js"></script>
 <!-- Mode « Base stellaire » (facultatif) -->
 <script src="game-art.js"></script>
@@ -1393,8 +1401,14 @@
   const WARM_HASH = '#/echauffement';
   const OLD_CALI_HASH = '#/echauffement-calisthenie'; // ancienne variante, fusionnée : redirigée
   const ROUTINE_HASH = '#/etirements';
-  const HASH_OF = { warm: WARM_HASH, stretch: ROUTINE_HASH };
+  // HIIT de 10 min : programme à part lui aussi (hors de DEFAULT_EX), mais il compte comme une vraie
+  // séance. Exercices et visuels : hiit.js (facultatif).
+  const HIIT = { id: 'hiit', name: 'HIIT 10 min', type: 'hiit', unit: 'exercice' };
+  const HIIT_HASH = '#/hiit';
+  const HASH_OF = { warm: WARM_HASH, stretch: ROUTINE_HASH, hiit: HIIT_HASH };
   const isWarmup = h => h.exId === WARMUP.id;
+  const isHiit = h => h.exId === HIIT.id;
+  const H = () => window.TTHiit || null;
   const W = () => window.TTWarmup || null;
   // La liste des exercices est fixée par DEFAULT_EX (ordre compris) ; on ne reprend du
   // stockage que les réglages modifiés par l'utilisateur (start, inc, rest, prep).
@@ -1528,7 +1542,7 @@
   }
 
   const saveEx = () => { store.set('tt.exercises', exercises); store.set('tt.active', activeId); };
-  const exById = id => (id === WARMUP.id ? WARMUP : exercises.find(e => e.id === id));
+  const exById = id => (id === WARMUP.id ? WARMUP : id === HIIT.id ? HIIT : exercises.find(e => e.id === id));
   const active = () => exById(activeId);
 
   // ---------- Historique & stats ----------
@@ -1555,7 +1569,7 @@
       if (hour >= 22) late++;
       const k = dayStart(h.date);
       if (!days.has(k)) days.set(k, new Set());
-      if (!isWarmup(h)) days.get(k).add(h.exId); // l'échauffement ne compte pas comme un exercice
+      if (!isWarmup(h) && !isHiit(h)) days.get(k).add(h.exId); // ni l'échauffement ni le HIIT ne sont un exercice
     }
     return {
       total, bestSet, bestSession, sessions: hs.length, last: hs[0] || null, streak: streak().count,
@@ -1563,7 +1577,7 @@
       early, late,                                                 // séances avant 8 h / après 22 h
       days: days.size,                                             // jours d'entraînement distincts
       variety: Math.max(0, ...[...days.values()].map(s => s.size)), // max d'exercices différents en un jour
-      tried: new Set(hs.filter(h => !isWarmup(h)).map(h => h.exId)).size, // exercices différents essayés
+      tried: new Set(hs.filter(h => !isWarmup(h) && !isHiit(h)).map(h => h.exId)).size, // exercices différents essayés
     };
   }
 
@@ -1689,6 +1703,10 @@
     B('w1',  'echauffement', '♨️', 'Mise en route',   '1er échauffement',  'sessions', 1),
     B('w10', 'echauffement', '🌡️', 'Moteur chaud',    '10 échauffements',  'sessions', 10),
     B('w50', 'echauffement', '🧯', 'Toujours prêt·e', '50 échauffements',  'sessions', 50),
+    // HIIT
+    B('hiit1',  'hiit', '⚡', 'Coup de jus',      '1er HIIT',  'sessions', 1),
+    B('hiit10', 'hiit', '🌪️', 'Dans la tempête',  '10 HIIT',   'sessions', 10),
+    B('hiit25', 'hiit', '🌋', 'En éruption',      '25 HIIT',   'sessions', 25),
     // Tractions
     B('b5',    'tractions', '💪', 'Série de 5',   '5 tractions d\'affilée',      'bestSet', 5),
     B('b10',   'tractions', '⚡', 'Série de 10',  '10 tractions d\'affilée',     'bestSet', 10),
@@ -1985,6 +2003,7 @@
     sumSets: $('sumSets'), sumBest: $('sumBest'), sumTime: $('sumTime'), sumStairs: $('sumStairs'),
     sumRecords: $('sumRecords'), sumBadgesWrap: $('sumBadgesWrap'), sumBadges: $('sumBadges'), sumStreak: $('sumStreak'),
     toast: $('toast'), confetti: $('confetti'),
+    hiitBanner: $('hiitBanner'), hiitBannerInfo: $('hiitBannerInfo'), hiitBannerState: $('hiitBannerState'), warmStretch: $('warmStretch'), warmSumLabel: $('warmSumLabel'),
     warmView: $('warmView'), warmTitle: $('warmTitle'), warmKicker: $('warmKicker'), stretchBanner: $('stretchBanner'), stretchBannerInfo: $('stretchBannerInfo'), stretchBannerState: $('stretchBannerState'), warmBanner: $('warmBanner'), warmBannerInfo: $('warmBannerInfo'), warmBannerState: $('warmBannerState'),
     warmIntro: $('warmIntro'), warmIntroText: $('warmIntroText'), warmList: $('warmList'),
     warmRun: $('warmRun'), warmStep: $('warmStep'), warmDots: $('warmDots'), warmStage: $('warmStage'), warmFig: $('warmFig'),
@@ -2032,9 +2051,10 @@
     }
     // Séance du jour quittée en plein exercice : les séries validées sont enregistrées
     if (view === 'ex' && guided && sessionInProgress()) saveSession(true);
-    const toKind = location.hash === WARM_HASH && W() ? 'warm' : location.hash === ROUTINE_HASH && stretchMoves() ? 'stretch' : null;
+    const toKind = location.hash === WARM_HASH && W() ? 'warm' : location.hash === ROUTINE_HASH && stretchMoves() ? 'stretch'
+      : location.hash === HIIT_HASH && H() ? 'hiit' : null;
     if (view === 'warm' && toKind && toKind === warm?.kind) return;
-    if (view === 'warm' && warmInProgress() && !confirm(warm.kind === 'stretch' ? 'Les étirements sont en cours. Les abandonner ?' : 'Un échauffement est en cours. L\'abandonner ?')) {
+    if (view === 'warm' && warmInProgress() && !confirm(ROUTINE_TEXT[warm.kind].leave)) {
       location.hash = HASH_OF[warm.kind];
       return;
     }
@@ -2615,10 +2635,22 @@
   }
   // Routine en cours : mouvements, transition avant le mouvement i (s) et dessin.
   // Échauffement : 10 s quand on change de position (debout, sol, barre), 5 s sinon (warmup.js).
+  // HIIT : 15 s de pause avant chaque exercice (hiit.js).
   let rt = null;
   const routineOf = kind => kind === 'stretch'
-    ? { kind, moves: stretchMoves(), prepAt: () => STRETCH_PREP, drawFigure: (...a) => window.TTFigures.drawFigure(...a) }
+    ? { kind, moves: stretchMoves(), prepAt: () => STRETCH_PREP, min: 1, drawFigure: (...a) => window.TTFigures.drawFigure(...a) }
+    : kind === 'hiit'
+    ? { kind, moves: H().MOVES, prepAt: () => H().REST, min: H().MIN, drawFigure: (...a) => window.TTFigures.drawFigure(...a) }
     : { kind, moves: W().MOVES, prepAt: i => W().prepAt(W().MOVES, i), min: WARMUP_MIN, drawFigure: (...a) => W().drawFigure(...a) };
+
+  const ROUTINE_TEXT = {
+    warm: { title: 'Échauffement', kicker: 'Facultatif · avant ta séance', leave: 'Un échauffement est en cours. L\'abandonner ?',
+      ended: 'Échauffement terminé', cut: 'Échauffement interrompu', bravo: 'Te voilà prêt·e ! ♨️', word: 'mouvement' },
+    stretch: { title: 'Étirements guidés', kicker: 'Facultatif · après ta séance, ou quand tu veux', leave: 'Les étirements sont en cours. Les abandonner ?',
+      ended: 'Étirements terminés', cut: 'Étirements interrompus', bravo: 'Bien relâché·e ! 🧘', word: 'mouvement' },
+    hiit: { title: 'HIIT 10 min', kicker: 'Sans matériel · 45 s d\'effort, 15 s de pause', leave: 'Un HIIT est en cours. L\'abandonner ?',
+      ended: 'HIIT terminé', cut: 'HIIT interrompu', bravo: 'Quelle énergie ! ⚡', word: 'exercice' },
+  };
 
   function stopFigure() {
     figure?.stop();
@@ -2632,12 +2664,13 @@
   function showWarmup(kind = 'warm') {
     leaveSession();
     rt = routineOf(kind);
+    if (kind === 'hiit') afterWarm = false; // ce n'est pas l'échauffement d'une séance du jour
     warmIntro();
-    const st = kind === 'stretch';
-    el.warmTitle.textContent = st ? 'Étirements guidés' : 'Échauffement';
-    el.warmKicker.textContent = st ? 'Facultatif · après ta séance, ou quand tu veux' : 'Facultatif · avant ta séance';
+    const t = ROUTINE_TEXT[kind];
+    el.warmTitle.textContent = t.title;
+    el.warmKicker.textContent = t.kicker;
     setView('warm');
-    document.title = (st ? 'Étirements guidés — ' : 'Échauffement — ') + baseTitle;
+    document.title = t.title + ' — ' + baseTitle;
   }
 
   function warmIntro() {
@@ -2646,10 +2679,13 @@
     warm = { kind: rt.kind, phase: 'intro', i: 0, done: [], endAt: [], startedAt: null, saved: false };
     const { moves: MOVES, drawFigure } = rt;
     const stretch = rt.kind === 'stretch';
-    renderResource(el.warmResource, stretch ? MOVES[0].exId : WARMUP.id);
+    renderResource(el.warmResource, stretch ? MOVES[0].exId : rt.kind === 'hiit' ? HIIT.id : WARMUP.id);
     el.warmIntroText.textContent = stretch
       ? `${MOVES.length} étirements en ${fmt(warmTotalSec())}, enchaînés automatiquement avec des bips, un côté après l'autre. ` +
         'Chaque étirement mené au bout est enregistré comme une séance (étoiles et badges). Respire, sans jamais forcer jusqu\'à la douleur.'
+      : rt.kind === 'hiit'
+      ? `${MOVES.length} exercices en ${fmt(warmTotalSec())}, enchaînés automatiquement avec des bips. Va à ton rythme : une version plus facile ` +
+        `est indiquée à chaque fois. Pense à t'échauffer un peu avant. Enregistré à partir de ${rt.min} exercices menés au bout.`
       : `${MOVES.length} mouvements en ${fmt(warmTotalSec())}, enchaînés automatiquement avec des bips. ` +
         'On commence tout doux, la barre arrive au milieu (suspension et tractions scapulaires) et on finit en cardio. ' +
         `Enregistré à partir de ${rt.min} mouvements menés au bout.`;
@@ -2678,14 +2714,14 @@
     const m = MOVES[warm.i];
     stopFigure();
     figure = drawFigure(el.warmFig, m);
-    el.warmStep.textContent = `Mouvement ${warm.i + 1} / ${MOVES.length}`;
+    el.warmStep.textContent = `${cap(ROUTINE_TEXT[rt.kind].word)} ${warm.i + 1} / ${MOVES.length}`;
     el.warmDots.innerHTML = MOVES.map((_, i) =>
       `<i class="${i === warm.i ? 'cur' : i > warm.i ? '' : warm.done[i] ? 'ok' : 'skip'}"></i>`).join('');
     el.warmName.textContent = m.name;
-    el.warmTip.textContent = m.tip;
+    el.warmTip.textContent = m.tip + (m.easy ? ` Plus facile : ${m.easy}` : '');
     el.warmZones.innerHTML = m.zones.map(z => `<span>${escapeHtml(z)}</span>`).join('');
     const next = MOVES[warm.i + 1];
-    el.warmNext.innerHTML = (next ? `Ensuite : ${escapeHtml(next.name)}${next.bar && !m.bar ? ' (à la barre)' : ''}` : 'Dernier mouvement !') +
+    el.warmNext.innerHTML = (next ? `Ensuite : ${escapeHtml(next.name)}${next.bar && !m.bar ? ' (à la barre)' : ''}` : `Dernier ${ROUTINE_TEXT[rt.kind].word} !`) +
       ' · <kbd>Espace</kbd> pause';
     warmCountdown('prep', rt.prepAt(warm.i));
   }
@@ -2709,9 +2745,10 @@
 
   function renderWarmPhase() {
     const paused = timer.remainingWhenPaused !== null;
-    el.warmStage.dataset.phase = warm.phase === 'prep' ? 'prep' : 'hold'; // couleurs : bleu / vert
+    const resting = rt.kind === 'hiit' && warm.phase === 'prep' && warm.i > 0; // HIIT : vraie pause entre deux efforts
+    el.warmStage.dataset.phase = resting ? 'rest' : warm.phase === 'prep' ? 'prep' : 'hold'; // orange / bleu / vert
     el.warmStage.classList.toggle('paused', paused);
-    el.warmPhase.textContent = paused ? 'En pause' : warm.phase === 'prep' ? 'Prépare-toi' : 'C\'est parti';
+    el.warmPhase.textContent = paused ? 'En pause' : resting ? 'Récupère' : warm.phase === 'prep' ? 'Prépare-toi' : 'C\'est parti';
     el.warmPause.textContent = paused ? '▶ Reprendre' : '⏸ Pause';
     figure?.setPaused(paused);
   }
@@ -2773,11 +2810,11 @@
   function warmStop() {
     if (!warmInProgress()) return;
     const n = warmDoneCount();
-    const stretch = warm.kind === 'stretch', need = stretch ? 1 : rt.min;
-    if (n < need) {
+    const stretch = warm.kind === 'stretch', word = ROUTINE_TEXT[warm.kind].word;
+    if (n < rt.min) {
       const left = remaining();
       const msg = stretch ? 'Aucun étirement mené au bout : rien ne sera enregistré. Arrêter quand même ?'
-        : `${n} mouvement${n > 1 ? 's' : ''} sur ${rt.min} nécessaires : rien ne sera enregistré. Arrêter quand même ?`;
+        : `${plural(n, word)} sur ${rt.min} nécessaires : rien ne sera enregistré. Arrêter quand même ?`;
       if (!confirm(msg)) {
         if (timer.remainingWhenPaused === null) timer.endAt = Date.now() + left; // le temps de la question ne compte pas
         return;
@@ -2812,19 +2849,20 @@
     stopTimer();
     stopFigure();
     warm.phase = 'done';
-    const stretch = warm.kind === 'stretch';
+    const stretch = warm.kind === 'stretch', hiit = warm.kind === 'hiit', t = ROUTINE_TEXT[warm.kind];
     const total = rt.moves.length;
     const n = warmDoneCount();
     const dur = Math.round((Date.now() - warm.startedAt) / 1000);
     let fresh = [], savedId = null;
-    warm.saved = n >= (stretch ? 1 : rt.min);
+    warm.saved = n >= rt.min;
     if (warm.saved) {
       if (stretch) {
         savedId = saveStretchRoutine()[0];
       } else {
         // reps = 0 : une ancienne version de l'app, qui ne connaît pas l'échauffement, le
-        // rattacherait au premier exercice ; ainsi elle ne gonfle aucun total ni record.
-        const entry = { date: Date.now(), exId: WARMUP.id, name: WARMUP.name, sets: n, reps: 0, best: 0, list: [], dur };
+        // rattacherait au premier exercice (de même pour le HIIT, sans répétitions comptées) ; ainsi elle ne gonfle aucun total ni record.
+        const what = hiit ? HIIT : WARMUP;
+        const entry = { date: Date.now(), exId: what.id, name: what.name, sets: n, reps: 0, best: 0, list: [], dur };
         entry.id = savedId = sessionId(entry);
         history.unshift(entry);
       }
@@ -2833,16 +2871,17 @@
       fresh = checkBadges();
     }
 
-    el.warmRecapKicker.textContent = stretch ? (warm.saved ? 'Étirements terminés' : 'Étirements interrompus')
-      : (warm.saved ? 'Échauffement terminé' : 'Échauffement interrompu');
-    el.warmRecapMsg.textContent = warm.saved ? (stretch ? 'Bien relâché·e ! 🧘' : 'Te voilà prêt·e ! ♨️') : 'Pas enregistré';
+    el.warmRecapKicker.textContent = warm.saved ? t.ended : t.cut;
+    el.warmRecapMsg.textContent = warm.saved ? t.bravo : 'Pas enregistré';
+    el.warmSumLabel.textContent = `${t.word}s faits`;
+    el.warmStretch.hidden = !hiit || !warm.saved || !stretchOffer();
     el.warmSumMoves.textContent = `${n} / ${total}`;
     el.warmSumTime.textContent = fmt(dur);
     el.warmBadgesWrap.hidden = !fresh.length;
     el.warmBadges.innerHTML = fresh.map(b => badgeHtml(b)).join('');
     el.warmStreak.textContent = warm.saved
-      ? (stretch ? `🔥 ${streakLabel(streak().count)}` : `🔥 ${streakLabel(streak().count)} · l'échauffement seul n'entretient pas la flamme`)
-      : (stretch ? 'Il faut au moins un étirement mené au bout.' : `Il faut au moins ${rt.min} mouvements menés au bout.`);
+      ? (stretch || hiit ? `🔥 ${streakLabel(streak().count)}` : `🔥 ${streakLabel(streak().count)} · l'échauffement seul n'entretient pas la flamme`)
+      : (stretch ? 'Il faut au moins un étirement mené au bout.' : `Il faut au moins ${rt.min} ${t.word}s menés au bout.`);
     if (warm.saved && S()) S().renderRecap(el.warmRecapSocial); else el.warmRecapSocial.innerHTML = '';
     el.warmRecapGame.innerHTML = '';
     G()?.renderRecap(el.warmRecapGame, savedId);
@@ -2902,7 +2941,17 @@
     const rows = { warm: el.warmBanner, plan: el.planBanner, stretch: el.stretchBanner };
     const states = { warm: el.warmBannerState, plan: el.planBannerState, stretch: el.stretchBannerState };
     const verbs = { warm: 'S\'échauffer', plan: resumable() ? 'Reprendre' : 'Commencer', stretch: 'Se détendre' };
-    el.trainCard.hidden = !Object.values(st.avail).some(Boolean);
+    const steps = Object.values(st.avail).some(Boolean);
+    el.trainCard.hidden = !steps && !H();
+    // HIIT : alternative à la séance du jour, sans numéro ; il ne devient jamais l'étape suivante
+    el.hiitBanner.hidden = !H();
+    if (H()) {
+      const { MOVES, REST, WORK } = H();
+      const made = history.some(h => isHiit(h) && dayStart(h.date) === dayStart(Date.now()));
+      el.hiitBannerInfo.textContent = `${MOVES.length} exercices · ${WORK} s d'effort, ${REST} s de pause · sans matériel`;
+      el.hiitBannerState.textContent = made ? '✓ fait aujourd\'hui' : 'Commencer →';
+      el.hiitBanner.classList.toggle('done', made);
+    }
     let n = 0;
     for (const k of ['warm', 'plan', 'stretch']) {
       const row = rows[k];
@@ -2913,7 +2962,7 @@
       row.classList.toggle('next', st.next === k);
       states[k].textContent = st.done[k] ? '✓ fait aujourd\'hui' : `${verbs[k]} ${st.next === k ? '▶' : '→'}`;
     }
-    el.trainDone.hidden = el.trainCard.hidden || st.next !== null;
+    el.trainDone.hidden = !steps || st.next !== null;
     if (st.avail.warm) {
       const { MOVES, prepAt } = W();
       const secs = MOVES.reduce((s, m, i) => s + m.sec + prepAt(MOVES, i), 0);
@@ -3228,7 +3277,7 @@
     el.bgNext.innerHTML = next.map(({ b }) => badgeHtml(b, statsFor(b.ex))).join('');
 
     // Une section par groupe : général, échauffement puis chaque exercice
-    const groups = [{ id: null, name: 'Général' }, WARMUP, ...exercises];
+    const groups = [{ id: null, name: 'Général' }, WARMUP, HIIT, ...exercises];
     if (badges.some(b => b.ex === 'base')) groups.push({ id: 'base', name: 'Base stellaire' });
     el.bgGroups.innerHTML = groups.map(g => {
       const list = BADGES.filter(b => (b.ex || null) === g.id);
@@ -3392,6 +3441,10 @@
         if (isWarmup(h)) {
           return `<tr><td class="star"></td><td>${hm(h.date - (h.dur || 0) * 1000)}</td><td>♨️ ${escapeHtml(ex.name)}</td>` +
             `<td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">${fmt(h.dur || 0)}</td></tr>`;
+        }
+        if (isHiit(h)) {
+          return `<tr><td class="star"></td><td>${hm(h.date - (h.dur || 0) * 1000)}</td><td>⚡ ${escapeHtml(ex.name)}</td>` +
+            `<td class="num">${h.sets}</td><td class="num">–</td><td class="num">–</td><td class="num">${fmt(h.dur || 0)}</td></tr>`;
         }
         return `<tr><td class="star">${records.has(i) ? '★' : ''}</td><td>${hm(h.date - (h.dur || 0) * 1000)}</td><td>${escapeHtml(ex.name)}</td>` +
           `<td class="num">${h.sets}</td><td class="num"><b>${fmtNum(ex, h.reps)}</b></td><td class="num">${fmtNum(ex, h.best)}</td><td class="num">${fmt(h.dur)}</td></tr>`;
@@ -3594,6 +3647,8 @@
     renderPlan();
   });
   el.warmBanner.addEventListener('click', () => { location.hash = WARM_HASH; });
+  el.hiitBanner.addEventListener('click', () => { location.hash = HIIT_HASH; });
+  el.warmStretch.addEventListener('click', () => { location.hash = ROUTINE_HASH; });
   el.stretchBanner.addEventListener('click', () => { location.hash = ROUTINE_HASH; });
   el.recents.addEventListener('click', e => {
     const b = e.target.closest('[data-ex]');
@@ -3728,7 +3783,7 @@
       const sets = work.reduce((n, i) => n + (all[i].sets || 0), 0);
       const summary = items.map(i => {
         const h = all[i], ex = exById(h.exId) || exercises[0];
-        return isWarmup(h) ? ex.name : `${ex.name} ${fmtVal(ex, h.reps)}`;
+        return isWarmup(h) ? ex.name : isHiit(h) ? `${ex.name} (${plural(h.sets, 'exercice')})` : `${ex.name} ${fmtVal(ex, h.reps)}`;
       }).join(' · ').slice(0, 300);
       return {
         id: entries[0].id || sessionId(entries[0]),

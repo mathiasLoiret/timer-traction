@@ -337,6 +337,7 @@ test('ressource rapportée par chaque exercice, seulement mode activé', () => {
   assert.strictEqual(G.resourceHint('lsit'), '⚡ Rapporte de l\'énergie · 10 par série');
   assert.strictEqual(G.resourceHint('etir-hanches'), '🔬 Rapporte de la science · 10 par série');
   assert.strictEqual(G.resourceHint('echauffement'), '🔬 30 science par échauffement');
+  assert.strictEqual(G.resourceHint('hiit'), '⚡ Rapporte de l\'énergie · 10 par exercice mené au bout');
   assert.strictEqual(rich({ on: false }).open().resourceHint('tractions'), '');
 });
 

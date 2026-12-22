@@ -56,6 +56,12 @@ const guided = (over = {}) => `() => Object.assign({
   'tt.exercises': ['tractions', 'pompes', 'squats', 'planche', 'australiennes'].map(id => ({ id, start: 1, inc: 0, sets: 5, rest: 1, prep: 1 })),
 }, ${JSON.stringify(over)})`;
 
+// HIIT accéléré : 1 s de pause et 1 s d'effort (posé avant le chargement de hiit.js)
+const fastHiit = `
+  let hiit;
+  Object.defineProperty(window, 'TTHiit', { get: () => hiit, set: v => { hiit = { ...v, REST: 1, MOVES: v.MOVES.map(m => ({ ...m, sec: 1 })) }; } });
+`;
+
 module.exports = [
   {
     name: 'base-vivante', hash: '#/base',
@@ -256,9 +262,9 @@ module.exports = [
   {
     name: 'badges-jamais-active', hash: '#/',
     run: async ({ check, text, sleep }) => {
-      check(text('#badgeCount').endsWith('/ 298'), 'accueil');
+      check(text('#badgeCount').endsWith('/ 301'), 'accueil');
       location.hash = '#/badges'; await sleep(100);
-      check(text('#bgTotal') === '/ 298 débloqués', 'total inchangé : ' + text('#bgTotal'));
+      check(text('#bgTotal') === '/ 301 débloqués', 'total inchangé : ' + text('#bgTotal'));
       check(!text('#bgGroups').includes('Base stellaire'), 'pas de section');
       check(!text('#bgNext').includes('boss'), 'pas dans les prochains objectifs');
     },
@@ -268,7 +274,7 @@ module.exports = [
     run: async ({ check, text, stored }) => {
       const b = stored('tt.badges');
       check(!!b['boss-caillou'] && !!b['boss-rouille'] && !b['boss-ondine'], 'badges des planètes déjà conquises');
-      check(text('#bgTotal') === '/ 308 débloqués', 'total : ' + text('#bgTotal'));
+      check(text('#bgTotal') === '/ 311 débloqués', 'total : ' + text('#bgTotal'));
       check(text('#bgGroups').includes('Base stellaire'), 'section');
     },
   },
@@ -281,7 +287,7 @@ module.exports = [
   {
     name: 'badges-sans-jeu', hash: '#/badges', seed: base(), without: ['game.js'],
     run: async ({ check, text }) => {
-      check(text('#bgTotal') === '/ 298 débloqués', 'total : ' + text('#bgTotal'));
+      check(text('#bgTotal') === '/ 301 débloqués', 'total : ' + text('#bgTotal'));
       check(!text('#bgGroups').includes('Base stellaire'), 'pas de section');
     },
   },
@@ -357,7 +363,7 @@ module.exports = [
     run: async ({ check, $$ }) => {
       const names = $$('#bgGroups .badge b').map(b => b.textContent.trim());
       const dup = names.filter((n, i) => names.indexOf(n) !== i);
-      check(names.length === 298, 'badges affichés : ' + names.length);
+      check(names.length === 301, 'badges affichés : ' + names.length);
       check(!dup.length, 'noms en double : ' + dup.join(', '));
     },
   },
@@ -457,6 +463,67 @@ module.exports = [
     },
   },
   {
+    name: 'hiit-complet', hash: '#/', seed: () => ({}), before: fastHiit,
+    run: async ({ check, $, $$, text, click, sleep, stored }) => {
+      check(!$('#hiitBanner').hidden && !$('#hiitBanner').classList.contains('next'), 'ligne d\'accueil');
+      click('#hiitBanner'); await sleep(100);
+      check(location.hash === '#/hiit' && text('#warmTitle') === 'HIIT 10 min', 'page');
+      check($$('#warmList li').length === 10, '10 exercices');
+      click('#warmStart'); await sleep(300);
+      check(text('#warmName') === 'Burpees' && text('#warmStep') === 'Exercice 1 / 10', 'premier exercice');
+      check($('#warmStage').dataset.phase === 'prep' && text('#warmTip').includes('Plus facile'), 'préparation et version facile');
+      await sleep(2200);
+      check($('#warmStage').dataset.phase === 'rest' && text('#warmPhase') === 'Récupère', 'pause : ' + text('#warmPhase'));
+      await sleep(8600);                         // 5 exercices au bout (2 s chacun)
+      click('#warmStop'); await sleep(100);
+      const h = stored('tt.history') || [];
+      check(h.length === 1 && h[0].exId === 'hiit' && h[0].sets === 5 && h[0].reps === 0, 'une seule séance : ' + JSON.stringify(h));
+      check(text('#warmRecapKicker') === 'HIIT terminé' && text('#warmSumLabel') === 'exercices faits', 'récap');
+      check(text('#warmStreak').includes('🔥 1'), 'compte pour la flamme : ' + text('#warmStreak'));
+      check(!$('#warmStretch').hidden, 'étirements proposés');
+      const b = stored('tt.badges');
+      check(b.hiit1 && !b.hiit10, 'premier badge');
+      location.hash = '#/'; await sleep(100);
+      check($('#planBanner').classList.contains('done') && $('#hiitBanner').classList.contains('done'), 'séance du jour cochée');
+      check($('#stretchBanner').classList.contains('next'), 'étirements ensuite');
+      check(text('#history').includes('⚡ HIIT 10 min') && text('#history').includes('5 séries'), 'historique');
+      check($('#recents').hidden, 'pas dans les exercices récents');
+      location.hash = '#/badges'; await sleep(100);
+      check(text('#bgGroups').includes('HIIT 10 min') && text('#bgGroups').includes('Coup de jus'), 'section des badges');
+    },
+  },
+  {
+    name: 'hiit-trop-court', hash: '#/hiit', seed: () => ({}), before: fastHiit,
+    run: async ({ check, $, text, click, sleep, stored }) => {
+      click('#warmStart'); await sleep(8900);    // 4 exercices au bout
+      click('#warmStop'); await sleep(100);
+      check(text('#warmSumMoves') === '4 / 10', '4 exercices : ' + text('#warmSumMoves'));
+      check(!(stored('tt.history') || []).length && text('#warmRecapMsg') === 'Pas enregistré', 'rien d\'enregistré');
+      check($('#warmStretch').hidden && text('#warmStreak').includes('5 exercices'), 'explication');
+    },
+  },
+  {
+    // Un ancien historique et un HIIT déjà enregistré : lisibles même sans hiit.js, sans gonfler les exercices
+    name: 'hiit-sans-fichier', hash: '#/', without: ['hiit.js'],
+    seed: () => {
+      const t = Date.now();
+      return { 'tt.history': [{ date: t - 6e5, exId: 'hiit', name: 'HIIT 10 min', sets: 10, reps: 0, best: 0, list: [], dur: 600 },
+        { date: t - 40 * 864e5, name: 'Tractions', sets: 3, reps: 6 }] };
+    },
+    run: async ({ check, $, text, sleep }) => {
+      check($('#hiitBanner').hidden && !$('#warmBanner').hidden, 'ligne masquée');
+      check(text('#history').includes('HIIT 10 min') && text('#history').includes('Tractions'), 'historique intact');
+      location.hash = '#/hiit'; await sleep(100);
+      check(!$('#homeView').hidden, 'adresse renvoyée à l\'accueil');
+      location.hash = '#/ex/tractions'; await sleep(100);
+      check(text('#exStats').includes('6'), 'total des tractions inchangé : ' + text('#exStats'));
+    },
+  },
+  {
+    name: 'capture-hiit', shotOnly: true, height: 2200, hash: '#/hiit', seed: () => ({}),
+    run: async () => {},
+  },
+  {
     name: 'echauffement-unique', hash: '#/', seed: () => ({}),
     run: async ({ check, $, $$, text, click, sleep }) => {
       check(!$('#warmBanner').hidden && !$('#caliBanner') && !$('#warmSplit'), 'un seul bouton d’échauffement');
@@ -484,7 +551,7 @@ module.exports = [
         best: exId === 'echauffement' ? 0 : 5, list: exId === 'echauffement' ? [] : [5], dur: 60 });
       const set = h => { localStorage.setItem('tt.history', JSON.stringify(h)); return reload(); };
       if (step === 0) {
-        check(!$('#trainCard').hidden && $$('#trainCard .train-step').length === 3, 'carte avec 3 étapes');
+        check(!$('#trainCard').hidden && $$('#trainCard .train-step').length === 4 && text('#hiitBanner .num') === 'ou', 'carte avec 3 étapes et le HIIT en alternative');
         check($('#recents').hidden, 'pas de récents sans historique');
         check(nexts().join() === 'warmBanner', 'rien fait : échauffement proposé : ' + nexts());
         check(text('#warmBannerInfo').includes('6:20') && text('#stretchBannerInfo').includes('8:10'), 'durées');
