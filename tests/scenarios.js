@@ -86,7 +86,8 @@ module.exports = [
       check(!!$('.g-scene .g-shoot') && !!$('.g-scene .g-drift'), 'étoile filante et planète lointaine');
       check($$('.g-scene .g-patrol').length === 3, 'chasseurs en patrouille');
       check(!!$('.g-scene .g-rotor') && !!$('.g-scene .g-smoke'), 'mine : rotor et fumée');
-      check(!!$('.g-scene .g-arc') && !!$('.g-scene .g-dome') && !!$('.g-scene .g-weld') && !!$('.g-scene .g-rover'), 'arc, dôme, soudure, navette');
+      check($$('.g-scene .g-smoke[fill="#c9d1e0"]').length === 4, 'centrale : vapeur sur les deux tours');
+      check(!!$('.g-scene .g-dome') && !!$('.g-scene .g-weld') && !!$('.g-scene .g-rover'), 'dôme, soudure, navette');
       check(!$('.g-scene .g-pop'), 'pas de réaction sans action');
       const b = $$('button[data-g="build"]').find(x => !x.disabled);
       check(!!b, 'un bâtiment est achetable');

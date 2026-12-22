@@ -112,15 +112,12 @@
         `<ellipse class="g-lamp" cx="${tx}" cy="${GROUND - h}" rx="14" ry="4" fill="var(--blue)"/>`;
       tops.push([tx, GROUND - h]);
     }
-    // Arcs électriques entre les tours (une seule : petite décharge au sommet)
-    if (tops.length > 1) {
-      for (let i = 0; i < tops.length - 1; i++) {
-        const [ax, ay] = tops[i], [bx, by] = tops[i + 1], mx = (ax + bx) / 2;
-        s += `<path class="g-arc" d="M${ax + 14} ${ay - 2}L${mx - 6} ${(ay + by) / 2 - 12}L${mx + 4} ${(ay + by) / 2 - 3}L${bx - 14} ${by - 2}" fill="none" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>`;
+    // Vapeur qui monte de chaque tour (rien ne circule d'une tour à l'autre)
+    tops.forEach(([tx, ty], i) => {
+      for (let k = 0; k < 2; k++) {
+        s += `<circle class="g-smoke" style="animation-delay:${-(k * 2.1 + i * .8)}s" cx="${tx - 3 + k * 5}" cy="${ty - 5}" r="${6 + k}" fill="#c9d1e0"/>`;
       }
-    } else {
-      s += `<rect class="g-spark" x="${tops[0][0] - 1}" y="${tops[0][1] - 10}" width="3" height="3" fill="var(--blue)"/>`;
-    }
+    });
     return s + lamps(x - (l - 1) * 6, GROUND - 12, l, 'var(--blue)');
   }
   function labo(x, l) {
